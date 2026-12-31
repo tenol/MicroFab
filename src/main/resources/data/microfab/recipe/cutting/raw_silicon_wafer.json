@@ -1,0 +1,15 @@
+{
+  "type": "create:cutting",
+  "ingredients": [
+    {
+      "item": "microfab:monocrystalline_ingot"
+    }
+  ],
+  "processing_time": 160,
+  "results": [
+    {
+      "id": "microfab:raw_silicon_wafer",
+      "count": 16
+    }
+  ]
+}

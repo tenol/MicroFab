@@ -71,3 +71,11 @@ operating conditions. All MicroFab items are in the dedicated creative tab.
 ## 0.4.1 — JEI cleanup
 
 Removed Czochralski assembly information and chemical reactor text explanations from JEI. Processing recipes are unchanged.
+
+## 0.5.0 — Silicon wafers
+
+Cut one monocrystalline ingot on a Create mechanical saw into 16 raw silicon wafers.
+A chemical reactor converts one raw wafer plus 250 mB of cleaning reagent into one
+cleaned wafer (120 ticks at volume 1, no heat needed). Bulk washing with water then
+converts the cleaned wafer into one finished silicon wafer. All three recipes are
+shown in JEI, and all wafers are in the MicroFab creative tab.

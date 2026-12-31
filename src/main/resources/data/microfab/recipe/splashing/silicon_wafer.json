@@ -1,0 +1,14 @@
+{
+  "type": "create:splashing",
+  "ingredients": [
+    {
+      "item": "microfab:cleaned_silicon_wafer"
+    }
+  ],
+  "results": [
+    {
+      "id": "microfab:silicon_wafer",
+      "count": 1
+    }
+  ]
+}

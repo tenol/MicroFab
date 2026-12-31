@@ -38,5 +38,9 @@
   "category.microfab.czochralski": "Czochralski Puller",
   "jei.microfab.crystal.heat": "6+ superheated burners",
   "jei.microfab.crystal.time": "60 s at 64 RPM",
-  "jei.microfab.crystal.stress": "Stress: 32 SU/RPM"
+  "jei.microfab.crystal.stress": "Stress: 32 SU/RPM",
+  "item.microfab.raw_silicon_wafer": "Raw Silicon Wafer",
+  "item.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer",
+  "item.microfab.silicon_wafer": "Silicon Wafer",
+  "reaction.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer"
 }

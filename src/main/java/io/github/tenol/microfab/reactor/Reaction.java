@@ -9,7 +9,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public enum Reaction {
     CLEANING_REAGENT("cleaning_reagent", 100, false),
-    POLYCRYSTALLINE_SILICON("polycrystalline_silicon", 160, true);
+    POLYCRYSTALLINE_SILICON("polycrystalline_silicon", 160, true),
+    CLEANED_SILICON_WAFER("cleaned_silicon_wafer", 120, false);
 
     public final String id;
     public final int duration;
@@ -23,15 +24,21 @@ public enum Reaction {
 
     public Component title() { return Component.translatable("reaction.microfab." + id); }
     public ItemStack[] inputs() {
-        return this == CLEANING_REAGENT
-                ? new ItemStack[] { new ItemStack(Items.QUARTZ), new ItemStack(Items.REDSTONE) }
-                : new ItemStack[] { new ItemStack(MicroFab.TECHNICAL_SILICON.get(), 4) };
+        return switch (this) {
+            case CLEANING_REAGENT -> new ItemStack[] { new ItemStack(Items.QUARTZ), new ItemStack(Items.REDSTONE) };
+            case POLYCRYSTALLINE_SILICON -> new ItemStack[] { new ItemStack(MicroFab.TECHNICAL_SILICON.get(), 4) };
+            case CLEANED_SILICON_WAFER -> new ItemStack[] { new ItemStack(MicroFab.RAW_SILICON_WAFER.get()) };
+        };
     }
     public FluidStack fluidInput() {
         return new FluidStack(this == CLEANING_REAGENT ? Fluids.WATER : MicroFab.CLEANING_REAGENT.get(), 250);
     }
     public ItemStack itemOutput() {
-        return this == CLEANING_REAGENT ? ItemStack.EMPTY : new ItemStack(MicroFab.POLYCRYSTALLINE_SILICON.get(), 3);
+        return switch (this) {
+            case CLEANING_REAGENT -> ItemStack.EMPTY;
+            case POLYCRYSTALLINE_SILICON -> new ItemStack(MicroFab.POLYCRYSTALLINE_SILICON.get(), 3);
+            case CLEANED_SILICON_WAFER -> new ItemStack(MicroFab.CLEANED_SILICON_WAFER.get());
+        };
     }
     public FluidStack fluidOutput() {
         return this == CLEANING_REAGENT ? new FluidStack(MicroFab.CLEANING_REAGENT.get(), 250) : FluidStack.EMPTY;

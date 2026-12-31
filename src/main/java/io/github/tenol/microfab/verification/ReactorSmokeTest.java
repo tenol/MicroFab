@@ -7,6 +7,9 @@ import io.github.tenol.microfab.MicroFab;
 import io.github.tenol.microfab.reactor.ReactorPanelBlockEntity;
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
 import io.github.tenol.microfab.reactor.ReactorMenu;
+import io.github.tenol.microfab.reactor.Reaction;
+import com.simibubi.create.content.kinetics.saw.CuttingRecipe;
+import com.simibubi.create.content.kinetics.fan.processing.SplashingRecipe;
 import io.github.tenol.microfab.reactor.ReactorTankIntegration;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -150,4 +153,39 @@ public class ReactorSmokeTest {
             h.succeed();
         });
     }
+    @GameTest(template = "reactor_test", timeoutTicks = 300)
+    public static void waferProduction(GameTestHelper h) {
+        var manager = h.getLevel().getRecipeManager();
+        var cutting = manager.byKey(ResourceLocation.fromNamespaceAndPath("microfab","cutting/raw_silicon_wafer")).orElseThrow().value();
+        h.assertTrue(cutting instanceof CuttingRecipe, "Wafer cutting recipe not loaded");
+        var cut = (CuttingRecipe) cutting;
+        h.assertTrue(cut.getIngredients().get(0).test(new ItemStack(MicroFab.MONOCRYSTALLINE_INGOT.get())), "Incorrect cutting input");
+        var cutResults = cut.rollResults();
+        h.assertTrue(cutResults.size()==1 && cutResults.getFirst().is(MicroFab.RAW_SILICON_WAFER.get()) && cutResults.getFirst().getCount()==16, "Cutting must yield 16 raw wafers");
+        var splashing = manager.byKey(ResourceLocation.fromNamespaceAndPath("microfab","splashing/silicon_wafer")).orElseThrow().value();
+        h.assertTrue(splashing instanceof SplashingRecipe, "Wafer splashing recipe not loaded");
+        var wash = (SplashingRecipe) splashing;
+        h.assertTrue(wash.getIngredients().get(0).test(new ItemStack(MicroFab.CLEANED_SILICON_WAFER.get())), "Incorrect washing input");
+        var washed = wash.rollResults();
+        h.assertTrue(washed.size()==1 && washed.getFirst().is(MicroFab.SILICON_WAFER.get()) && washed.getFirst().getCount()==1, "Washing must yield one wafer");
+        var tank = new BlockPos(2, 1, 2);
+        var panel = tank.relative(Direction.EAST);
+        h.setBlock(tank,BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create","fluid_tank")));
+        h.setBlock(panel, MicroFab.REACTOR_PANEL.get().defaultBlockState().setValue(ReactorPanelBlock.FACING,Direction.EAST));
+        h.runAfterDelay(15, () -> {
+            ReactorPanelBlockEntity access = h.getBlockEntity(panel);
+            access.selectReaction(Reaction.CLEANED_SILICON_WAFER);
+            h.assertTrue(access.tankItemPort().insertItem(0,new ItemStack(MicroFab.RAW_SILICON_WAFER.get(),3),false).isEmpty(),"Raw wafers rejected");
+            h.assertTrue(access.tankFluidPort().fill(new FluidStack(MicroFab.CLEANING_REAGENT.get(),500), IFluidHandler.FluidAction.EXECUTE)==500,"Cleaning reagent rejected");
+        });
+        h.runAfterDelay(270, () -> {
+            ReactorPanelBlockEntity access = h.getBlockEntity(panel);
+            var results = access.tankItemPort().extractItem(2,3,false);
+            h.assertTrue(results.is(MicroFab.CLEANED_SILICON_WAFER.get()) && results.getCount()==2,"Exactly two cleaned wafers expected from 500 mB");
+            h.assertTrue(access.guiInputs().getStackInSlot(0).getCount()==1,"Excess raw wafer consumed");
+            h.assertTrue(access.guiTank(0).isEmpty(),"Reagent not exhausted");
+            h.succeed();
+        });
+    }
+
 }

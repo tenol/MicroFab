@@ -50,6 +50,9 @@ public final class MicroFab {
     public static final DeferredHolder<MenuType<?>, MenuType<CrystalMenu>> CRYSTAL_MENU =
             MENUS.register("czochralski", () -> new MenuType<>(CrystalMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredItem<Item> MONOCRYSTALLINE_INGOT = ITEMS.registerSimpleItem("monocrystalline_ingot");
+    public static final DeferredItem<Item> RAW_SILICON_WAFER = ITEMS.registerSimpleItem("raw_silicon_wafer");
+    public static final DeferredItem<Item> CLEANED_SILICON_WAFER = ITEMS.registerSimpleItem("cleaned_silicon_wafer");
+    public static final DeferredItem<Item> SILICON_WAFER = ITEMS.registerSimpleItem("silicon_wafer");
     public static final DeferredBlock<CrystalPanelBlock> CRYSTAL_PANEL = BLOCKS.registerBlock(
             "czochralski_access_panel", CrystalPanelBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK));
     public static final DeferredBlock<CrystalCoreBlock> CRYSTAL_CORE = BLOCKS.registerBlock(
@@ -104,6 +107,9 @@ public final class MicroFab {
                         output.accept(POLYCRYSTALLINE_SILICON.get());
                         output.accept(LOW_GRADE_MONOCRYSTALLINE_INGOT.get());
                         output.accept(MONOCRYSTALLINE_INGOT.get());
+                        output.accept(RAW_SILICON_WAFER.get());
+                        output.accept(CLEANED_SILICON_WAFER.get());
+                        output.accept(SILICON_WAFER.get());
                         output.accept(CLEANING_REAGENT_BUCKET.get());
                         output.accept(REACTOR_PANEL_ITEM.get());
                         output.accept(CRYSTAL_PANEL_ITEM.get());

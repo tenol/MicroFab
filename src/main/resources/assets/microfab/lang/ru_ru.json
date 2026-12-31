@@ -38,5 +38,9 @@
   "category.microfab.czochralski": "Установка Чохральского",
   "jei.microfab.crystal.heat": "6+ горелок со сверхнагревом",
   "jei.microfab.crystal.time": "60 с при 64 об/мин",
-  "jei.microfab.crystal.stress": "Нагрузка: 32 ед./об/мин"
+  "jei.microfab.crystal.stress": "Нагрузка: 32 ед./об/мин",
+  "item.microfab.raw_silicon_wafer": "Необработанная кремниевая пластина",
+  "item.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина",
+  "item.microfab.silicon_wafer": "Кремниевая пластина",
+  "reaction.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина"
 }
