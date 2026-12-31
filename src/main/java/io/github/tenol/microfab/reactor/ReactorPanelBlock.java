@@ -8,6 +8,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -93,10 +95,9 @@ public final class ReactorPanelBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.getBlockEntity(pos) instanceof ReactorPanelBlockEntity panel) {
-            if (!level.isClientSide) {
-                if (player.isShiftKeyDown()) panel.collectOrInspect(player);
-                else panel.selectNext(player);
-            }
+            if (!level.isClientSide) player.openMenu(new SimpleMenuProvider(
+                    (id, inventory, p) -> new ReactorMenu(id, inventory, panel),
+                    Component.translatable("gui.microfab.reactor")));
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
@@ -104,22 +105,12 @@ public final class ReactorPanelBlock extends BaseEntityBlock {
 
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.getBlockEntity(pos) instanceof ReactorPanelBlockEntity panel) {
-            if (FluidUtil.getFluidHandler(stack).isPresent()) {
-                if (!level.isClientSide) FluidUtil.interactWithFluidHandler(player, hand, panel.fluidPort(null));
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
-            }
-            if (panel.acceptsItem(stack)) {
-                if (!level.isClientSide) panel.insertByHand(player, stack);
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
-            }
-        }
-        return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!state.is(replacement.getBlock()) && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof ReactorPanelBlockEntity panel) panel.dropContents();
+                && level.getBlockEntity(pos) instanceof ReactorPanelBlockEntity panel) { panel.detach(); panel.dropContents(); }
         super.onRemove(state, level, pos, replacement, moving);
     }
 }

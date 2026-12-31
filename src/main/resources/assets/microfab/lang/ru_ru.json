@@ -17,5 +17,16 @@
   "jei.microfab.heated": "Требуется нагрев",
   "jei.microfab.no_heat": "Без нагрева",
   "jei.microfab.base_time": "Базовое время: %s с",
-  "jei.microfab.volume_speed": "Скорость зависит от объёма"
+  "jei.microfab.volume_speed": "Скорость зависит от объёма",
+  "gui.microfab.reactor": "Химический реактор",
+  "gui.microfab.input_items": "Реагенты",
+  "gui.microfab.output_items": "Результаты",
+  "gui.microfab.input_fluid": "Резервуар реагента",
+  "gui.microfab.output_fluid": "Резервуар результата",
+  "gui.microfab.empty": "Пусто",
+  "gui.microfab.fluid_amount": "%s / %s мБ",
+  "gui.microfab.bucket_hint": "Нажми с ведром, чтобы залить или слить 1000 мБ",
+  "gui.microfab.in_short": "Вх",
+  "gui.microfab.out_short": "Вых",
+  "gui.microfab.volume": "Объём: %s"
 }

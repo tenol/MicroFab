@@ -4,7 +4,7 @@ license="AGPL-3.0"
 
 [[mods]]
 modId="microfab"
-version="0.2.0"
+version="0.3.0"
 displayName="MicroFab"
 displayURL="https://github.com/tenol/MicroFab"
 description="Silicon chip manufacturing and digital logic in Minecraft."
@@ -29,3 +29,6 @@ type="required"
 versionRange="[6.0.0,7)"
 ordering="AFTER"
 side="BOTH"
+
+[[mixins]]
+config="microfab.mixins.json"

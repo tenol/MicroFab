@@ -30,6 +30,9 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
     private int inputSlots = 2;
     private int outputSlots = 1;
     private boolean operational;
+    private boolean detaching;
+    private boolean hasPreviousWindows;
+    private boolean previousWindows;
     private BlockPos lastController;
     private final Storage inputs = new Storage(2);
     private final Storage outputs = new Storage(1);
@@ -46,7 +49,7 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
             return slot < inputs.getSlots() ? inputs.getStackInSlot(slot) : outputs.getStackInSlot(slot - inputs.getSlots());
         }
         @Override public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (slot < 0 || slot >= inputSlots || !operational || !acceptsItem(stack)) return stack;
+            if (slot < 0 || slot >= inputSlots || !operational) return stack;
             return inputs.insertItem(slot, stack, simulate);
         }
         @Override public ItemStack extractItem(int slot, int amount, boolean simulate) {
@@ -56,7 +59,7 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
         }
         @Override public int getSlotLimit(int slot) { return 64; }
         @Override public boolean isItemValid(int slot, ItemStack stack) {
-            return slot >= 0 && slot < inputSlots && acceptsItem(stack);
+            return slot >= 0 && slot < inputSlots;
         }
     };
 
@@ -72,7 +75,8 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
             return tank == 0 ? (in == null ? 0 : in.getCapacity()) : tank == 1 ? product.getCapacity() : 0;
         }
         @Override public boolean isFluidValid(int tank, FluidStack stack) {
-            return tank == 0 && FluidStack.isSameFluidSameComponents(stack, reaction.fluidInput());
+            FluidTank in = inputTank();
+            return tank == 0 && in != null && in.isFluidValid(stack) && (in.isEmpty() || FluidStack.isSameFluidSameComponents(in.getFluid(), stack));
         }
         @Override public int fill(FluidStack resource, FluidAction action) {
             FluidTank in = inputTank();
@@ -96,6 +100,21 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
     @Nullable public IFluidHandler fluidPort(@Nullable Direction side) {
         return side == getBlockState().getValue(ReactorPanelBlock.FACING).getOpposite() ? null : fluids;
     }
+
+    public IItemHandler tankItemPort() { return items; }
+    public IFluidHandler tankFluidPort() { return fluids; }
+    public boolean isDetached() { return detaching; }
+    public boolean isOperational() { return operational; }
+    public Reaction selectedReaction() { return reaction; }
+    public int currentProgress() { return progress; }
+    public int tankVolume() { return volume; }
+    public int inputSlotCount() { return inputs.getSlots(); }
+    public int outputSlotCount() { return outputs.getSlots(); }
+    public int inputSlotLimit() { return inputSlots; }
+    public int outputSlotLimit() { return outputSlots; }
+    public ItemStackHandler guiInputs() { return inputs; }
+    public ItemStackHandler guiOutputs() { return outputs; }
+    @Nullable public FluidTank guiTank(int tank) { return tank == 0 ? inputTank() : tank == 1 ? product : null; }
 
     @Nullable private FluidTankBlockEntity controller() {
         if (level == null) return null;
@@ -135,22 +154,42 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
 
     private void refresh(FluidTankBlockEntity tank) {
         boolean enabled = tank != null && !tank.boiler.isActive()
-                && worldPosition.equals(findPanel(level, tank));
+                && worldPosition.equals(findPanel(level, tank)) && !detaching;
         int newVolume = tank == null ? 1 : Math.max(1, tank.getTotalTankSize());
         int capacity = tank == null ? 1000 : tank.getTankInventory().getCapacity();
-        if (volume != newVolume || enabled != operational || product.getCapacity() != capacity) {
+        boolean changed = volume != newVolume || enabled != operational || product.getCapacity() != capacity
+                || (tank != null && !tank.getBlockPos().equals(lastController));
+        if (changed) {
             volume = newVolume;
             inputSlots = newVolume * 2;
             outputSlots = newVolume;
             inputs.resizePreserving(inputSlots);
             outputs.resizePreserving(outputSlots);
-            // Shrinking preserves stored contents but prevents further filling above new capacity.
             product.setCapacity(capacity);
             operational = enabled;
             level.invalidateCapabilities(worldPosition);
             setChanged();
         }
+        if (enabled) {
+            if (!hasPreviousWindows) {
+                previousWindows = Boolean.TRUE.equals(tank.getExtraData());
+                hasPreviousWindows = true;
+                setChanged();
+            }
+            ReactorTankIntegration.applyAppearance(tank, true, false, changed);
+        } else if (tank != null && tank.boiler.isActive() && changed) {
+            ReactorTankIntegration.applyAppearance(tank, false, false, true);
+        }
         lastController = tank == null ? null : tank.getBlockPos();
+    }
+
+    public void detach() {
+        FluidTankBlockEntity tank = controller();
+        detaching = true;
+        operational = false;
+        if (tank != null && worldPosition.equals(findPanel(level, tank))) {
+            ReactorTankIntegration.applyAppearance(tank, false, hasPreviousWindows && previousWindows, true);
+        }
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, ReactorPanelBlockEntity panel) {
@@ -224,43 +263,16 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
         for (int i = 0; i < slots && !remainder.isEmpty(); i++) remainder = storage.insertItem(i, remainder, simulate);
         return remainder;
     }
-    public boolean acceptsItem(ItemStack stack) {
-        return stack.is(Items.QUARTZ) || stack.is(Items.REDSTONE) || stack.is(MicroFab.TECHNICAL_SILICON.get());
-    }
-
-    public void insertByHand(Player player, ItemStack held) {
-        if (operational && acceptsItem(held)) {
-            ItemStack remainder = insertAcross(inputs, inputSlots, held.copy(), false);
-            if (!player.getAbilities().instabuild) held.setCount(remainder.getCount());
+    public void selectReaction(Reaction selected) {
+        if (reaction != selected) {
+            reaction = selected;
+            progress = 0;
+            setChanged();
         }
-        inspect(player);
     }
-
     public void selectNext(Player player) {
-        reaction = reaction.next();
-        progress = 0;
-        setChanged();
-        player.displayClientMessage(Component.translatable("message.microfab.reactor.selected", reaction.title()), true);
+        selectReaction(reaction.next());
     }
-    public void collectOrInspect(Player player) {
-        // Sneak-click retrieves one stack, products first; it also lets the player
-        // clear unused reactants after changing recipes.
-        for (Storage s : new Storage[]{outputs, inputs}) {
-            for (int i = 0; i < s.getSlots(); i++) {
-                if (!s.getStackInSlot(i).isEmpty()) {
-                    player.getInventory().placeItemBackInInventory(s.extractItem(i, 64, false));
-                    inspect(player);
-                    return;
-                }
-            }
-        }
-        inspect(player);
-    }
-    private void inspect(Player player) {
-        player.displayClientMessage(Component.translatable(operational ? "message.microfab.reactor.status" : "message.microfab.reactor.inactive",
-                reaction.title(), volume, progress * 100 / reaction.duration, product.getFluidAmount(), product.getCapacity()), true);
-    }
-
     public void dropContents() {
         if (level == null) return;
         for (Storage s : new Storage[]{inputs, outputs}) {
@@ -274,6 +286,8 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider);
         tag.putString("Recipe", reaction.id);
+        tag.putBoolean("HasPreviousWindows", hasPreviousWindows);
+        tag.putBoolean("PreviousWindows", previousWindows);
         tag.putInt("Progress", progress);
         tag.putInt("Volume", volume);
         tag.putInt("FluidCapacity", product.getCapacity());
@@ -284,6 +298,8 @@ public final class ReactorPanelBlockEntity extends BlockEntity {
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.loadAdditional(tag, provider);
         reaction = Reaction.byId(tag.getString("Recipe"));
+        hasPreviousWindows = tag.getBoolean("HasPreviousWindows");
+        previousWindows = tag.getBoolean("PreviousWindows");
         progress = Math.max(0, Math.min(tag.getInt("Progress"), reaction.duration - 1));
         volume = Math.max(1, tag.getInt("Volume"));
         inputSlots = volume * 2;

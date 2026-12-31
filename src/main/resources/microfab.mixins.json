@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.tenol.microfab.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FluidTankBlockMixin", "FluidTankBlockEntityMixin"],
+  "client": ["FluidTankModelMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

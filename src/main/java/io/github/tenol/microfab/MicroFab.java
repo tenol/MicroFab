@@ -1,6 +1,9 @@
 package io.github.tenol.microfab;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
+import io.github.tenol.microfab.reactor.ReactorMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.flag.FeatureFlags;
 import io.github.tenol.microfab.reactor.ReactorPanelBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BucketItem;
@@ -36,6 +39,9 @@ public final class MicroFab {
     private static final DeferredRegister<FluidType> FLUID_TYPES =
             DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, MOD_ID);
     private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, MOD_ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
+    public static final DeferredHolder<MenuType<?>, MenuType<ReactorMenu>> REACTOR_MENU =
+            MENUS.register("reactor", () -> new MenuType<>(ReactorMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredItem<Item> QUARTZ_POWDER = ITEMS.registerSimpleItem("quartz_powder");
     public static final DeferredItem<Item> COAL_POWDER = ITEMS.registerSimpleItem("coal_powder");
@@ -81,6 +87,7 @@ public final class MicroFab {
         BLOCK_ENTITIES.register(modBus);
         FLUID_TYPES.register(modBus);
         FLUIDS.register(modBus);
+        MENUS.register(modBus);
         modBus.addListener(this::addCreativeItems);
         modBus.addListener(this::registerCapabilities);
     }

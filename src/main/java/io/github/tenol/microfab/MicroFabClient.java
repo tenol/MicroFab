@@ -1,5 +1,11 @@
 package io.github.tenol.microfab;
 
+import io.github.tenol.microfab.client.ReactorScreen;
+import io.github.tenol.microfab.reactor.ReactorTankIntegration;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -23,6 +29,23 @@ public final class MicroFabClient {
             }
             @Override public int getTintColor() { return 0xFFE2D46C; }
         }, MicroFab.CLEANING_REAGENT_TYPE.get());
+    }
+
+    @SubscribeEvent
+    public static void screens(RegisterMenuScreensEvent event) {
+        event.register(MicroFab.REACTOR_MENU.get(), ReactorScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void blockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> state.hasProperty(ReactorTankIntegration.REACTOR)
+                && state.getValue(ReactorTankIntegration.REACTOR) ? 0x777777 : 0xFFFFFF,
+                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "fluid_tank")));
+    }
+
+    @SubscribeEvent
+    public static void itemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(new DynamicFluidContainerModel.Colors(), MicroFab.CLEANING_REAGENT_BUCKET.get());
     }
 
     @SubscribeEvent

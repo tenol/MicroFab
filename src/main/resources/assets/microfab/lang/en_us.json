@@ -17,5 +17,16 @@
   "jei.microfab.heated": "Heated",
   "jei.microfab.no_heat": "No heat required",
   "jei.microfab.base_time": "Base time: %s s",
-  "jei.microfab.volume_speed": "Scales with tank volume"
+  "jei.microfab.volume_speed": "Scales with tank volume",
+  "gui.microfab.reactor": "Chemical Reactor",
+  "gui.microfab.input_items": "Reactants",
+  "gui.microfab.output_items": "Products",
+  "gui.microfab.input_fluid": "Reactant tank",
+  "gui.microfab.output_fluid": "Product tank",
+  "gui.microfab.empty": "Empty",
+  "gui.microfab.fluid_amount": "%s / %s mB",
+  "gui.microfab.bucket_hint": "Click with a bucket to fill or drain 1000 mB",
+  "gui.microfab.in_short": "In",
+  "gui.microfab.out_short": "Out",
+  "gui.microfab.volume": "Vol: %s"
 }

@@ -25,15 +25,20 @@ Translations live in `src/main/resources/assets/microfab/lang/`. To add a langua
 
 GNU Affero General Public License v3.0; see [LICENSE](LICENSE).
 
-## 0.2.0 — Chemical reactor
+## 0.3.0 — Reactor conversion and interface
 
 Attach one access panel (two pixels thick) to an external side of a regular Create fluid tank.
-The tank's existing fluid inventory is the reactant tank. Pipes may feed it directly, or through the panel.
-The panel exposes item input/output on every exposed face; funnels and chutes can insert ingredients and
-extract only finished products. The separate output-fluid tank can be drained through the panel.
-Right-click the panel with an empty hand to cycle reactions. Sneak-right-click to collect one stack
-(products first), or inspect its status. Right-click with an ingredient or fluid container to insert it
-manually. Empty the input tank via its normal pipe connections if changing to an incompatible fluid.
+The entire connected tank becomes windowless and darker, and all its faces (including every constituent
+block) expose item and fluid ports. The native tank is the reactant fluid reservoir; its independent
+product reservoir is the same capacity. Automation fills only the input tank with compatible fluid
+and drains only output fluid. Items enter only the reactant inventory and are extracted only from
+the product inventory. The panel remains an additional automation port.
+
+Right-click the panel to open the reactor GUI. The two item inventories are directly editable and paged:
+use the arrow buttons to access more slots. Select a reaction with the recipe button. Pick up a standard
+filled or empty bucket on the cursor and click either fluid gauge to fill or drain exactly 1000 mB.
+Cleaning reagent uses a native NeoForge/Minecraft fluid bucket model and standard BucketItem behavior.
+The existing bucket registry ID is retained for compatibility with saved worlds.
 
 - 1 Nether quartz + 1 redstone dust + 250 mB water → 250 mB cleaning reagent, 100 ticks per reaction at volume 1.
 - 4 technical silicon + 250 mB cleaning reagent → 3 polycrystalline silicon, 160 ticks at volume 1.
@@ -46,4 +51,4 @@ by the volume each tick. A tank cannot operate as a reactor and a steam boiler s
 If tanks merge, only one panel operates; other panels retain their contents.
 
 The two chemical reactions are also listed in a dedicated JEI category (JEI is optional).
-Run the server-side reactor regression tests using `./gradlew runGameTestServer` with Create in `run/mods/`.
+Run the server-side reactor regression tests (production, all-sided ports, GUI buckets, conversion and removal) using `./gradlew runGameTestServer` with Create in `run/mods/`.
