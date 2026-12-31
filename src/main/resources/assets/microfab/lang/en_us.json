@@ -42,5 +42,7 @@
   "item.microfab.raw_silicon_wafer": "Raw Silicon Wafer",
   "item.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer",
   "item.microfab.silicon_wafer": "Silicon Wafer",
-  "reaction.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer"
+  "reaction.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer",
+  "item.microfab.white_wire": "White Wire",
+  "block.microfab.wiring": "White Wire"
 }

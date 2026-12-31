@@ -1,5 +1,7 @@
 package io.github.tenol.microfab;
 
+import io.github.tenol.microfab.wiring.WireRegistry;
+
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
 import io.github.tenol.microfab.czochralski.*;
 import com.simibubi.create.api.stress.BlockStressValues;
@@ -114,6 +116,7 @@ public final class MicroFab {
                         output.accept(REACTOR_PANEL_ITEM.get());
                         output.accept(CRYSTAL_PANEL_ITEM.get());
                         output.accept(CRYSTAL_CORE_ITEM.get());
+                        WireRegistry.creative(output);
                     }).build());
 
     private static BaseFlowingFluid.Properties reagentProperties() {
@@ -123,6 +126,7 @@ public final class MicroFab {
     }
 
     public MicroFab(IEventBus modBus) {
+        WireRegistry.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

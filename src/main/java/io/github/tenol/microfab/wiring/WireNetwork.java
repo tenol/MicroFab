@@ -1,0 +1,253 @@
+package io.github.tenol.microfab.wiring;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+import java.util.*;
+
+/** Batched, iterative connected-component solver. Each connected wire network carries the maximum external input. */
+public final class WireNetwork {
+    private static final Map<ServerLevel,Set<BlockPos>> DIRTY=new WeakHashMap<>();
+    private static final ThreadLocal<Boolean> READING=ThreadLocal.withInitial(()->false);
+    private WireNetwork(){}
+    static boolean readingInputs(){return READING.get();}
+    public static void mark(ServerLevel level,BlockPos pos){DIRTY.computeIfAbsent(level,l->new LinkedHashSet<>()).add(pos.immutable());}
+    public static void markAround(ServerLevel level,BlockPos pos){
+        for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)mark(level,pos.offset(x,y,z));
+    }
+    public static void tick(LevelTickEvent.Post event){
+        if(event.getLevel() instanceof ServerLevel level)flush(level);
+    }
+    public static void flush(ServerLevel level){
+        Set<BlockPos> dirty=DIRTY.remove(level);
+        if(dirty==null||dirty.isEmpty())return;
+        new Solver(level).solve(dirty);
+    }
+    private record Part(BlockPos pos,int slot){}
+    private record Link(Part target,Direction direction){}
+    private record Dust(BlockPos pos,int distance){}
+    private record OutputEdge(Component target,int loss){}
+    private record Work(Component component,int power){}
+    private static final class Scan {
+        int direct;
+        final Map<Part,Integer> inputs=new HashMap<>();
+        void add(Part n,int loss){inputs.merge(n,loss,Math::min);}
+        void merge(Scan other,int loss){
+            direct=Math.max(direct,other.direct-loss);
+            for(var e:other.inputs.entrySet())if(e.getValue()+loss<15)add(e.getKey(),e.getValue()+loss);
+        }
+    }
+    private static final class Component {
+        final List<Part> nodes=new ArrayList<>();
+        final List<OutputEdge> outputs=new ArrayList<>();
+        int power;
+    }
+    private static final class Solver {
+        private final ServerLevel level;
+        private final Map<Part,List<Link>> links=new HashMap<>();
+        private final Map<Part,Component> byNode=new HashMap<>();
+        private final List<Component> components=new ArrayList<>();
+        private final Set<BlockPos> updated=new LinkedHashSet<>(),powerChanged=new LinkedHashSet<>();
+        private final Map<BlockPos,Scan> dustCache=new HashMap<>();
+        Solver(ServerLevel level){this.level=level;}
+        WiringEntity entity(BlockPos p){
+            if(!level.hasChunkAt(p))return null;
+            return level.getBlockEntity(p) instanceof WiringEntity e?e:null;
+        }
+        WirePart wire(Part ref){WiringEntity e=entity(ref.pos);return e==null?null:e.part(ref.slot);}
+        void solve(Set<BlockPos> dirty){
+            READING.set(true);
+            try{
+                for(BlockPos pos:dirty){
+                    WiringEntity e=entity(pos);
+                    if(e!=null){
+                        for(int i=0;i<6;i++){
+                            WirePart p=e.part(i);
+                            if(p!=null)component(new Part(pos,i));
+                        }
+                    }else if(level.hasChunkAt(pos)){
+                        BlockState s=level.getBlockState(pos);
+                        // If a wire was removed beside a dust line, start from that line as well.
+                        // Otherwise a loop of two cables connected by dust could keep stale power.
+                        if(s.is(Blocks.REDSTONE_WIRE))
+                            for(Part n:dustPower(pos).inputs.keySet())component(n);
+                        else if(s.isRedstoneConductor(level,pos)){
+                            for(Direction d:Direction.values()){
+                                WiringEntity neighbor=entity(pos.relative(d));
+                                if(neighbor==null)continue;
+                                for(int i=0;i<6;i++){
+                                    WirePart p=neighbor.part(i);
+                                    if(p!=null&&WirePart.vanillaSide(i,d.getOpposite()))
+                                        component(new Part(pos.relative(d),i));
+                                }
+                            }
+                        }
+                    }
+                }
+                // Traverse actual vanilla dust/conductor bridges backwards to the originating
+                // cable components. Dust contributes its vanilla attenuation, cable edges zero.
+                for(int index=0;index<components.size();index++){
+                    Component comp=components.get(index);Scan scan=new Scan();
+                    for(Part n:comp.nodes){
+                        WirePart p=wire(n);
+                        if(p!=null)for(Direction d:Direction.values()){
+                            if(WirePart.vanillaSide(n.slot,d))
+                                scan.merge(external(n.pos.relative(d),d,true),0);
+                        }
+                    }
+                    comp.power=scan.direct;
+                    for(var entry:scan.inputs.entrySet()){
+                        Component upstream=component(entry.getKey());
+                        if(upstream!=comp)upstream.outputs.add(new OutputEdge(comp,entry.getValue()));
+                    }
+                }
+                // Start every component at its real non-cable source. A max-priority flood
+                // establishes the least fixed point, so passive cycles can never latch on.
+                PriorityQueue<Work> queue=new PriorityQueue<>(Comparator.comparingInt(Work::power).reversed());
+                for(Component c:components)if(c.power>0)queue.add(new Work(c,c.power));
+                while(!queue.isEmpty()){
+                    Work w=queue.poll();if(w.power!=w.component.power)continue;
+                    for(OutputEdge edge:w.component.outputs){
+                        int signal=w.power-edge.loss;
+                        if(signal>edge.target.power){edge.target.power=signal;queue.add(new Work(edge.target,signal));}
+                    }
+                }
+                for(Component c:components)for(Part n:c.nodes){
+                    WirePart p=wire(n);
+                    if(p!=null&&p.setPower(c.power)){
+                        updated.add(n.pos);
+                        powerChanged.add(n.pos);
+                    }
+                }
+            }finally{READING.remove();}
+            for(BlockPos pos:updated){WiringEntity e=entity(pos);if(e!=null)e.sync();}
+            for(BlockPos pos:powerChanged){
+                if(entity(pos)==null)continue;
+                level.updateNeighborsAt(pos,WireRegistry.BLOCK.get());
+                for(Direction d:Direction.values())if(level.hasChunkAt(pos.relative(d)))level.updateNeighborsAt(pos.relative(d),WireRegistry.BLOCK.get());
+            }
+        }
+        Component component(Part first){
+            Component known=byNode.get(first);if(known!=null)return known;
+            Component comp=new Component();components.add(comp);
+            byNode.put(first,comp);comp.nodes.add(first);
+            for(int i=0;i<comp.nodes.size();i++){
+                Part n=comp.nodes.get(i);WirePart p=wire(n);
+                if(p==null)continue;
+                for(Link link:links.computeIfAbsent(n,this::findLinks)){
+                    WirePart other=wire(link.target);
+                    if(other==null)continue;
+                    Part next=link.target;
+                    if(byNode.putIfAbsent(next,comp)==null)comp.nodes.add(next);
+                }
+            }
+            return comp;
+        }
+        void add(List<Link> results,Part from,Part to,Direction dir){
+            WirePart a=wire(from),b=wire(to);
+            if(a!=null&&b!=null)results.add(new Link(to,dir));
+        }
+        List<Link> findLinks(Part ref){
+            ArrayList<Link> list=new ArrayList<>(12);
+            BlockPos pos=ref.pos;int slot=ref.slot;WirePart p=wire(ref);
+            if(p==null)return list;
+            Direction mount=Direction.from3DDataValue(slot);
+            for(Direction d:Direction.values()){
+                if(d.getAxis()==mount.getAxis())continue;
+                add(list,ref,new Part(pos,d.get3DDataValue()),d);
+                add(list,ref,new Part(pos.relative(d),slot),d);
+                BlockPos middle=pos.relative(d);
+                if(level.hasChunkAt(middle)&&!level.getBlockState(middle).isRedstoneConductor(level,middle))
+                    add(list,ref,new Part(pos.relative(mount).relative(d),d.getOpposite().get3DDataValue()),d);
+            }
+            int mask=0;
+            for(Link link:list)mask|=1<<link.direction.get3DDataValue();
+            for(Direction d:Direction.values()){
+                if(!WirePart.vanillaSide(slot,d)|| (slot<6&&d==Direction.from3DDataValue(slot)))continue;
+                BlockPos other=pos.relative(d);
+                if(!level.hasChunkAt(other)||entity(other)!=null)continue;
+                BlockState state=level.getBlockState(other);
+                if(state.getBlock().canConnectRedstone(state,level,other,d)||state.is(Blocks.REDSTONE_LAMP)
+                        || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
+                    mask|=1<<d.get3DDataValue();
+            }
+            if(p.connections!=mask){p.connections=mask;updated.add(pos);}
+            return list;
+        }
+        // A wire can only enter another circuit through actual vanilla dust or a solid
+        // strongly powered block.
+        void wireInputs(Scan scan,BlockPos pos,Direction side,boolean strong){
+            WiringEntity entity=entity(pos);
+            if(entity==null)return;
+            for(int i=0;i<6;i++){
+                WirePart p=entity.part(i);
+                if(p==null||!WirePart.vanillaSide(i,side))continue;
+                if(strong&&Direction.from3DDataValue(i)!=side)continue;
+                scan.add(new Part(pos,i),0);
+            }
+        }
+        Scan external(BlockPos pos,Direction from,boolean allowDust){
+            Scan scan=new Scan();
+            if(!level.hasChunkAt(pos)||entity(pos)!=null)return scan;
+            BlockState s=level.getBlockState(pos);
+            if(s.is(Blocks.REDSTONE_WIRE)){
+                if(allowDust&&dustEmits(s,from))scan.merge(dustPower(pos),0);
+                return scan;
+            }
+            int max=s.getSignal(level,pos,from);
+            if(s.shouldCheckWeakPower(level,pos,from)){
+                for(Direction d:Direction.values()){
+                    BlockPos neighbor=pos.relative(d);
+                    if(!level.hasChunkAt(neighbor))continue;
+                    if(entity(neighbor)!=null){wireInputs(scan,neighbor,d.getOpposite(),true);continue;}
+                    BlockState source=level.getBlockState(neighbor);
+                    if(source.is(Blocks.REDSTONE_WIRE)){
+                        if(allowDust&&dustEmits(source,d))scan.merge(dustPower(neighbor),0);
+                    }else max=Math.max(max,source.getDirectSignal(level,neighbor,d));
+                }
+            }
+            scan.direct=Math.max(scan.direct,Math.min(15,Math.max(0,max)));
+            return scan;
+        }
+        boolean dustEmits(BlockState s,Direction from){
+            if(from==Direction.DOWN)return false;
+            if(from==Direction.UP)return true;
+            return s.getValue(RedStoneWireBlock.PROPERTY_BY_DIRECTION.get(from.getOpposite())).isConnected();
+        }
+        Scan dustPower(BlockPos origin){
+            Scan cached=dustCache.get(origin);
+            if(cached!=null)return cached;
+            ArrayDeque<Dust> queue=new ArrayDeque<>();Set<BlockPos> seen=new HashSet<>();
+            seen.add(origin);queue.add(new Dust(origin,0));Scan result=new Scan();
+            while(!queue.isEmpty()){
+                Dust node=queue.removeFirst();BlockPos pos=node.pos;
+                if(node.distance>=15||!level.hasChunkAt(pos)||!level.getBlockState(pos).is(Blocks.REDSTONE_WIRE))continue;
+                for(Direction d:Direction.values()){
+                    BlockPos neighbor=pos.relative(d);
+                    Scan scan=external(neighbor,d,false);
+                    wireInputs(scan,neighbor,d.getOpposite(),false);
+                    result.merge(scan,node.distance);
+                }
+                for(Direction d:Direction.Plane.HORIZONTAL){
+                    BlockPos side=pos.relative(d);
+                    if(!level.hasChunkAt(side))continue;
+                    BlockState s=level.getBlockState(side);
+                    pushDust(side,node.distance+1,seen,queue);
+                    if(s.isRedstoneConductor(level,side)){
+                        if(!level.getBlockState(pos.above()).isRedstoneConductor(level,pos.above()))
+                            pushDust(side.above(),node.distance+1,seen,queue);
+                    }else pushDust(side.below(),node.distance+1,seen,queue);
+                }
+            }
+            dustCache.put(origin,result);return result;
+        }
+        void pushDust(BlockPos pos,int dist,Set<BlockPos> seen,ArrayDeque<Dust> queue){
+            if(dist<15&&level.hasChunkAt(pos)&&level.getBlockState(pos).is(Blocks.REDSTONE_WIRE)&&seen.add(pos))queue.add(new Dust(pos,dist));
+        }
+    }
+}

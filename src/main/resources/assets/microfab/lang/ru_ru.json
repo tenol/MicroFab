@@ -42,5 +42,7 @@
   "item.microfab.raw_silicon_wafer": "Необработанная кремниевая пластина",
   "item.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина",
   "item.microfab.silicon_wafer": "Кремниевая пластина",
-  "reaction.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина"
+  "reaction.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина",
+  "item.microfab.white_wire": "Белый провод",
+  "block.microfab.wiring": "Белый провод"
 }

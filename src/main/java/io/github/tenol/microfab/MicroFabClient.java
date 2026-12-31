@@ -1,5 +1,8 @@
 package io.github.tenol.microfab;
 
+import io.github.tenol.microfab.client.WireRenderer;
+import io.github.tenol.microfab.wiring.WireRegistry;
+
 import io.github.tenol.microfab.client.ReactorScreen;
 import io.github.tenol.microfab.client.CrystalScreen;
 import io.github.tenol.microfab.client.CrystalCoreRenderer;
@@ -41,6 +44,7 @@ public final class MicroFabClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(MicroFab.CRYSTAL_CORE_BE.get(), CrystalCoreRenderer::new);
+        event.registerBlockEntityRenderer(WireRegistry.ENTITY.get(), WireRenderer::new);
     }
 
     @SubscribeEvent

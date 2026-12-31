@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "microfab:block/white_wire"
+  },
+  "elements": []
+}

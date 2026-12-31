@@ -83,3 +83,11 @@ shown in JEI, and all wafers are in the MicroFab creative tab.
 ## 0.5.1 — Visual polish
 
 Flat industrial-style reactor panel item, untinted windowless reactor tanks, and animated 3D equipment previews for the reactor and Czochralski JEI categories.
+
+## 0.5.2 — White wire prototype
+
+One white-grey surface-mounted analogue redstone wire, placed on solid faces.
+Connected wires carry the strongest external signal (0–15) without attenuation;
+on removal of the source or a wire, the network recalculates its signal. Standard
+vanilla redstone input/output and dust interoperability. Craft four wires from
+a copper ingot and redstone dust. No external wiring mod dependencies.
