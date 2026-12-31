@@ -97,7 +97,7 @@ public final class WiringEntity extends BlockEntity {
         ListTag list=new ListTag();
         for(int i=0;i<6;i++)if(parts[i]!=null){
             var p=parts[i];CompoundTag entry=new CompoundTag();
-            entry.putInt("Slot",i);entry.putInt("Connections",p.connections);entry.putInt("Power",p.power());list.add(entry);
+            entry.putInt("Slot",i);entry.putInt("Connections",p.connections);entry.putInt("OuterCorners",p.outerCorners);entry.putInt("Power",p.power());list.add(entry);
         }
         tag.put("Parts",list);
     }
@@ -108,7 +108,7 @@ public final class WiringEntity extends BlockEntity {
         for(int i=0;i<list.size();i++){
             CompoundTag e=list.getCompound(i);int slot=e.getInt("Slot");
             if(slot<0||slot>=6)continue;
-            WirePart p=new WirePart();p.connections=e.getInt("Connections")&63;p.setPower(e.getInt("Power"));parts[slot]=p;
+            WirePart p=new WirePart();p.connections=e.getInt("Connections")&63;p.outerCorners=e.getInt("OuterCorners")&63;p.setPower(e.getInt("Power"));parts[slot]=p;
         }
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup){return saveWithoutMetadata(lookup);}

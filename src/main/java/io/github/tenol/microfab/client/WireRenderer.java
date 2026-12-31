@@ -19,6 +19,9 @@ import net.minecraft.world.phys.AABB;
 public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
     private static final ResourceLocation SURFACE=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire");
     public WireRenderer(BlockEntityRendererProvider.Context context){}
+    @Override public AABB getRenderBoundingBox(WiringEntity entity){
+        return new AABB(entity.getBlockPos()).inflate(2/16.0);
+    }
     @Override public void render(WiringEntity entity,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
         var atlas=Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         VertexConsumer consumer=buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
@@ -28,22 +31,22 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
             TextureAtlasSprite sprite=atlas.apply(SURFACE);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
             for(AABB box:WireGeometry.boxes(slot,part))
-                cuboid(consumer,pose.last(),box,sprite,outward,light,overlay);
+                cuboid(consumer,pose.last(),box,sprite,outward,part.power()>0,light,overlay);
         }
     }
-    private static void cuboid(VertexConsumer c,PoseStack.Pose p,AABB a,TextureAtlasSprite s,Direction outward,int light,int overlay){
+    private static void cuboid(VertexConsumer c,PoseStack.Pose p,AABB a,TextureAtlasSprite s,Direction outward,boolean powered,int light,int overlay){
         float x=(float)a.minX,y=(float)a.minY,z=(float)a.minZ,X=(float)a.maxX,Y=(float)a.maxY,Z=(float)a.maxZ;
         if(X-x<.0001f||Y-y<.0001f||Z-z<.0001f)return;
         // Solid white-grey material; no wire contacts, colors or complex UV atlas.
-        face(c,p,s,shade(outward,Direction.DOWN),light,overlay,0,-1,0,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
-        face(c,p,s,shade(outward,Direction.UP),light,overlay,0,1,0,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
-        face(c,p,s,shade(outward,Direction.NORTH),light,overlay,0,0,-1,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
-        face(c,p,s,shade(outward,Direction.SOUTH),light,overlay,0,0,1,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
-        face(c,p,s,shade(outward,Direction.WEST),light,overlay,-1,0,0,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
-        face(c,p,s,shade(outward,Direction.EAST),light,overlay,1,0,0,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
+        face(c,p,s,shade(powered,outward,Direction.DOWN),light,overlay,0,-1,0,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
+        face(c,p,s,shade(powered,outward,Direction.UP),light,overlay,0,1,0,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
+        face(c,p,s,shade(powered,outward,Direction.NORTH),light,overlay,0,0,-1,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
+        face(c,p,s,shade(powered,outward,Direction.SOUTH),light,overlay,0,0,1,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
+        face(c,p,s,shade(powered,outward,Direction.WEST),light,overlay,-1,0,0,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
+        face(c,p,s,shade(powered,outward,Direction.EAST),light,overlay,1,0,0,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
     }
-    private static int shade(Direction outward,Direction face){
-        int value=face==outward?255:face==outward.getOpposite()?155:195;
+    private static int shade(boolean powered,Direction outward,Direction face){
+        int value=face==outward? (powered?220:158): face==outward.getOpposite()? (powered?153:108): (powered?184:132);
         return 0xFF000000|(value<<16)|(value<<8)|value;
     }
     private static void face(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite sprite,int color,int light,int overlay,

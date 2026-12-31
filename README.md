@@ -91,3 +91,8 @@ Connected wires carry the strongest external signal (0–15) without attenuation
 on removal of the source or a wire, the network recalculates its signal. Standard
 vanilla redstone input/output and dust interoperability. Craft four wires from
 a copper ingot and redstone dust. No external wiring mod dependencies.
+
+## 0.5.3 — Wire corner geometry
+
+Connected wires wrap around exterior block edges with a single 2×2×3 pixel corner segment.
+Wire is grey when unpowered and lighter grey when carrying any nonzero signal.

@@ -96,6 +96,40 @@ public class WiringSmokeTest {
         });
     }
     @GameTest(template="wiring_test",timeoutTicks=65)
+    public static void exteriorCornerGeometry(GameTestHelper h){
+        // The extra segment has two thickness dimensions and one width in every orientation.
+        for(Direction mount:Direction.values())for(Direction turn:Direction.values()){
+            if(mount.getAxis()==turn.getAxis())continue;
+            WirePart part=new WirePart();
+            part.connections=part.outerCorners=1<<turn.get3DDataValue();
+            var boxes=WireGeometry.boxes(mount.get3DDataValue(),part);
+            h.assertTrue(boxes.size()==3,"Missing exterior corner box");
+            var corner=boxes.getLast();
+            double[] sizes={corner.getXsize(),corner.getYsize(),corner.getZsize()};
+            for(Direction.Axis axis:Direction.Axis.values()){
+                double expected=axis==mount.getAxis()||axis==turn.getAxis()?2/16.0:3/16.0;
+                h.assertTrue(sizes[axis.ordinal()]==expected,"Corner dimensions are wrong");
+            }
+        }
+        BlockPos top=new BlockPos(4,3,4),side=top.below().east();
+        int west=Direction.WEST.get3DDataValue();
+        int eastMask=1<<Direction.EAST.get3DDataValue();
+        WiringEntity first=put(h,top,FLOOR),second=put(h,side,west);
+        h.runAfterDelay(10,()->{
+            h.assertTrue(first.part(FLOOR).outerCorners==eastMask&&second.part(west).outerCorners==0,
+                    "Exterior corner must have exactly one owner");
+            var box=WireGeometry.boxes(FLOOR,first.part(FLOOR)).getLast();
+            h.assertTrue(box.minX==1&&box.maxX==1+2/16.0&&box.minY==0&&box.maxY==2/16.0
+                    &&box.minZ==6.5/16.0&&box.maxZ==9.5/16.0,"Corner must fill the gap between the arms");
+            h.setBlock(side,Blocks.AIR);
+        });
+        h.runAfterDelay(25,()->{
+            h.assertTrue(first.part(FLOOR).outerCorners==0,"Removed wire left a floating corner");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="wiring_test",timeoutTicks=65)
     public static void vanillaDustBridge(GameTestHelper h){
         BlockPos start=new BlockPos(2,2,2),end=new BlockPos(7,2,2);
         put(h,start,FLOOR);put(h,end,FLOOR);

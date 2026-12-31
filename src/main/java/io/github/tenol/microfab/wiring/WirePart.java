@@ -7,6 +7,8 @@ import net.minecraft.world.item.ItemStack;
 public final class WirePart {
     private int power;
     public int connections;
+    /** Exterior bends rendered by this part only (one owner per bend). */
+    public int outerCorners;
     public int power(){return power;}
     public boolean setPower(int level){
         int next=Math.max(0,Math.min(15,level));

@@ -16,11 +16,21 @@ public final class WireGeometry {
             center[a]=mount.getAxisDirection()==Direction.AxisDirection.NEGATIVE?h/2:1-h/2;
             radius[a]=h/2;
         }
-        List<AABB> result=new ArrayList<>(7);
+        List<AABB> result=new ArrayList<>(9);
         result.add(box(center,radius,null,0));
         for(Direction direction:Direction.values()) if((wire.connections&(1<<direction.get3DDataValue()))!=0) {
             double end=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1:0;
             result.add(box(center,radius,direction,end));
+        }
+        // An external bend occupies the square between the two perpendicular
+        // arms. Extend only the owner into the intervening cell by one thickness.
+        for(Direction direction:Direction.values()){
+            if(direction.getAxis()==mount.getAxis()||(wire.outerCorners&(1<<direction.get3DDataValue()))==0)continue;
+            double[] cornerCenter=center.clone(),cornerRadius=radius.clone();
+            int a=direction.getAxis().ordinal();
+            cornerCenter[a]=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1+h/2:-h/2;
+            cornerRadius[a]=h/2;
+            result.add(box(cornerCenter,cornerRadius,null,0));
         }
         return result;
     }

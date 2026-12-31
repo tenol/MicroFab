@@ -157,13 +157,21 @@ public final class WireNetwork {
             BlockPos pos=ref.pos;int slot=ref.slot;WirePart p=wire(ref);
             if(p==null)return list;
             Direction mount=Direction.from3DDataValue(slot);
+            int corners=0;
             for(Direction d:Direction.values()){
                 if(d.getAxis()==mount.getAxis())continue;
                 add(list,ref,new Part(pos,d.get3DDataValue()),d);
                 add(list,ref,new Part(pos.relative(d),slot),d);
                 BlockPos middle=pos.relative(d);
-                if(level.hasChunkAt(middle)&&!level.getBlockState(middle).isRedstoneConductor(level,middle))
-                    add(list,ref,new Part(pos.relative(mount).relative(d),d.getOpposite().get3DDataValue()),d);
+                if(level.hasChunkAt(middle)&&!level.getBlockState(middle).isRedstoneConductor(level,middle)){
+                    Part around=new Part(pos.relative(mount).relative(d),d.getOpposite().get3DDataValue());
+                    if(wire(around)!=null){
+                        add(list,ref,around,d);
+                        // The reverse link has the opposite ordering, so exactly one part
+                        // renders the common 2x2x3 corner in the intervening cell.
+                        if(slot<around.slot)corners|=1<<d.get3DDataValue();
+                    }
+                }
             }
             int mask=0;
             for(Link link:list)mask|=1<<link.direction.get3DDataValue();
@@ -176,7 +184,9 @@ public final class WireNetwork {
                         || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
                     mask|=1<<d.get3DDataValue();
             }
-            if(p.connections!=mask){p.connections=mask;updated.add(pos);}
+            if(p.connections!=mask||p.outerCorners!=corners){
+                p.connections=mask;p.outerCorners=corners;updated.add(pos);
+            }
             return list;
         }
         // A wire can only enter another circuit through actual vanilla dust or a solid
