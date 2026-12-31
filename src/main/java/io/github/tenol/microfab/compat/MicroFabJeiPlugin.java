@@ -28,20 +28,59 @@ import java.util.List;
 public final class MicroFabJeiPlugin implements IModPlugin {
     private static final RecipeType<Reaction> TYPE = RecipeType.create(MicroFab.MOD_ID, "chemical_reactor", Reaction.class);
 
+    private enum CrystalRecipe { SINGLE }
+    private static final RecipeType<CrystalRecipe> CRYSTAL_TYPE = RecipeType.create(MicroFab.MOD_ID, "czochralski", CrystalRecipe.class);
+
     @Override public ResourceLocation getPluginUid() {
         return ResourceLocation.fromNamespaceAndPath(MicroFab.MOD_ID, "jei");
     }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()), new CrystalCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(TYPE, List.of(Reaction.values()));
+        registration.addRecipes(CRYSTAL_TYPE, List.of(CrystalRecipe.SINGLE));
+        registration.addItemStackInfo(List.of(new ItemStack(MicroFab.CRYSTAL_PANEL_ITEM.get()),
+                new ItemStack(MicroFab.CRYSTAL_CORE_ITEM.get())),
+                Component.translatable("jei.microfab.crystal.build1"),
+                Component.translatable("jei.microfab.crystal.build2"),
+                Component.translatable("jei.microfab.crystal.build3"),
+                Component.translatable("jei.microfab.crystal.build4"));
     }
 
     @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addRecipeCatalyst(MicroFab.REACTOR_PANEL_ITEM.get(), TYPE);
+        registration.addRecipeCatalyst(MicroFab.CRYSTAL_PANEL_ITEM.get(), CRYSTAL_TYPE);
+        registration.addRecipeCatalyst(MicroFab.CRYSTAL_CORE_ITEM.get(), CRYSTAL_TYPE);
+    }
+
+    private static final class CrystalCategory implements IRecipeCategory<CrystalRecipe> {
+        private final IDrawable icon, arrow;
+        CrystalCategory(IGuiHelper gui) {
+            icon = gui.createDrawableItemStack(new ItemStack(MicroFab.CRYSTAL_CORE_ITEM.get()));
+            arrow = gui.getRecipeArrow();
+        }
+        @Override public RecipeType<CrystalRecipe> getRecipeType() { return CRYSTAL_TYPE; }
+        @Override public Component getTitle() { return Component.translatable("category.microfab.czochralski"); }
+        @Override public int getWidth() { return 168; }
+        @Override public int getHeight() { return 80; }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public ResourceLocation getRegistryName(CrystalRecipe recipe) {
+            return ResourceLocation.fromNamespaceAndPath(MicroFab.MOD_ID, "czochralski/monocrystalline_ingot");
+        }
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, CrystalRecipe recipe, IFocusGroup focus) {
+            builder.addInputSlot(8, 4).setStandardSlotBackground().addItemStack(new ItemStack(MicroFab.POLYCRYSTALLINE_SILICON.get(), 16));
+            builder.addInputSlot(30, 4).setStandardSlotBackground().addItemStack(new ItemStack(MicroFab.LOW_GRADE_MONOCRYSTALLINE_INGOT.get()));
+            builder.addOutputSlot(111, 4).setOutputSlotBackground().addItemStack(new ItemStack(MicroFab.MONOCRYSTALLINE_INGOT.get()));
+        }
+        @Override public void draw(CrystalRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+            arrow.draw(graphics, 77, 5);
+            var font = Minecraft.getInstance().font;
+            String[] keys = {"structure", "heat", "time", "stress"};
+            for (int i=0; i<keys.length; i++) graphics.drawString(font, Component.translatable("jei.microfab.crystal."+keys[i]), 3, 26+12*i, i==1?0xC16C1C:0x606060, false);
+        }
     }
 
     private static final class Category implements IRecipeCategory<Reaction> {

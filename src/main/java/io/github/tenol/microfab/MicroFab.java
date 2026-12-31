@@ -1,13 +1,18 @@
 package io.github.tenol.microfab;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
+import io.github.tenol.microfab.czochralski.*;
+import com.simibubi.create.api.stress.BlockStressValues;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import io.github.tenol.microfab.reactor.ReactorMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.flag.FeatureFlags;
 import io.github.tenol.microfab.reactor.ReactorPanelBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -19,7 +24,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -42,6 +46,19 @@ public final class MicroFab {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MOD_ID);
     public static final DeferredHolder<MenuType<?>, MenuType<ReactorMenu>> REACTOR_MENU =
             MENUS.register("reactor", () -> new MenuType<>(ReactorMenu::new, FeatureFlags.DEFAULT_FLAGS));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<CrystalMenu>> CRYSTAL_MENU =
+            MENUS.register("czochralski", () -> new MenuType<>(CrystalMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredItem<Item> MONOCRYSTALLINE_INGOT = ITEMS.registerSimpleItem("monocrystalline_ingot");
+    public static final DeferredBlock<CrystalPanelBlock> CRYSTAL_PANEL = BLOCKS.registerBlock(
+            "czochralski_access_panel", CrystalPanelBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK));
+    public static final DeferredBlock<CrystalCoreBlock> CRYSTAL_CORE = BLOCKS.registerBlock(
+            "czochralski_core", CrystalCoreBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion());
+    public static final DeferredItem<?> CRYSTAL_PANEL_ITEM = ITEMS.registerSimpleBlockItem(CRYSTAL_PANEL);
+    public static final DeferredItem<?> CRYSTAL_CORE_ITEM = ITEMS.registerSimpleBlockItem(CRYSTAL_CORE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrystalCoreEntity>> CRYSTAL_CORE_BE =
+            BLOCK_ENTITIES.register("czochralski_core", () ->
+                    BlockEntityType.Builder.of(CrystalCoreEntity::new, CRYSTAL_CORE.get()).build(null));
 
     public static final DeferredItem<Item> QUARTZ_POWDER = ITEMS.registerSimpleItem("quartz_powder");
     public static final DeferredItem<Item> COAL_POWDER = ITEMS.registerSimpleItem("coal_powder");
@@ -75,6 +92,24 @@ public final class MicroFab {
             "cleaning_reagent_bucket", () -> new BucketItem(CLEANING_REAGENT.get(),
                     new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MICROFAB_TAB =
+            TABS.register("main", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.microfab.main"))
+                    .icon(() -> new ItemStack(MONOCRYSTALLINE_INGOT.get()))
+                    .displayItems((params, output) -> {
+                        output.accept(QUARTZ_POWDER.get());
+                        output.accept(COAL_POWDER.get());
+                        output.accept(TECHNICAL_SILICON.get());
+                        output.accept(POLYCRYSTALLINE_SILICON.get());
+                        output.accept(LOW_GRADE_MONOCRYSTALLINE_INGOT.get());
+                        output.accept(MONOCRYSTALLINE_INGOT.get());
+                        output.accept(CLEANING_REAGENT_BUCKET.get());
+                        output.accept(REACTOR_PANEL_ITEM.get());
+                        output.accept(CRYSTAL_PANEL_ITEM.get());
+                        output.accept(CRYSTAL_CORE_ITEM.get());
+                    }).build());
+
     private static BaseFlowingFluid.Properties reagentProperties() {
         return new BaseFlowingFluid.Properties(CLEANING_REAGENT_TYPE, CLEANING_REAGENT, FLOWING_CLEANING_REAGENT)
                 .block(CLEANING_REAGENT_BLOCK).bucket(CLEANING_REAGENT_BUCKET)
@@ -88,7 +123,8 @@ public final class MicroFab {
         FLUID_TYPES.register(modBus);
         FLUIDS.register(modBus);
         MENUS.register(modBus);
-        modBus.addListener(this::addCreativeItems);
+        TABS.register(modBus);
+        modBus.addListener(this::setup);
         modBus.addListener(this::registerCapabilities);
     }
 
@@ -99,17 +135,7 @@ public final class MicroFab {
                 (be, side) -> be.fluidPort(side));
     }
 
-    private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey().equals(CreativeModeTabs.INGREDIENTS)) {
-            event.accept(QUARTZ_POWDER.get());
-            event.accept(COAL_POWDER.get());
-            event.accept(TECHNICAL_SILICON.get());
-            event.accept(POLYCRYSTALLINE_SILICON.get());
-            event.accept(LOW_GRADE_MONOCRYSTALLINE_INGOT.get());
-        }
-        if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
-            event.accept(REACTOR_PANEL_ITEM.get());
-            event.accept(CLEANING_REAGENT_BUCKET.get());
-        }
+    private void setup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> BlockStressValues.IMPACTS.register(CRYSTAL_CORE.get(), () -> 32.0));
     }
 }

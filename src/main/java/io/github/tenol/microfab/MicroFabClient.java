@@ -1,6 +1,9 @@
 package io.github.tenol.microfab;
 
 import io.github.tenol.microfab.client.ReactorScreen;
+import io.github.tenol.microfab.client.CrystalScreen;
+import io.github.tenol.microfab.client.CrystalCoreRenderer;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import io.github.tenol.microfab.reactor.ReactorTankIntegration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -34,6 +37,12 @@ public final class MicroFabClient {
     @SubscribeEvent
     public static void screens(RegisterMenuScreensEvent event) {
         event.register(MicroFab.REACTOR_MENU.get(), ReactorScreen::new);
+        event.register(MicroFab.CRYSTAL_MENU.get(), CrystalScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(MicroFab.CRYSTAL_CORE_BE.get(), CrystalCoreRenderer::new);
     }
 
     @SubscribeEvent

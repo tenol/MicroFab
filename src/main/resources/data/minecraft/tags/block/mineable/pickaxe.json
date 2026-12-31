@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "microfab:reactor_access_panel"
+    "microfab:reactor_access_panel",
+    "microfab:czochralski_access_panel",
+    "microfab:czochralski_core"
   ]
 }

@@ -52,3 +52,18 @@ If tanks merge, only one panel operates; other panels retain their contents.
 
 The two chemical reactions are also listed in a dedicated JEI category (JEI is optional).
 Run the server-side reactor regression tests (production, all-sided ports, GUI buckets, conversion and removal) using `./gradlew runGameTestServer` with Create in `run/mods/`.
+
+## 0.4.0 — Czochralski crystal puller
+
+Build the supplied 3×3×5 structure upright, in any horizontal orientation:
+nine blaze burners, nine industrial iron blocks, iron around a central fluid tank,
+the core and two opposing horizontal gearboxes with the access panel on a perpendicular side
+and industrial iron filling the other positions, then nine industrial iron blocks on top.
+Connect a kinetic network to a gearbox. The core imposes 32 SU per RPM.
+At least six of the nine burners must be superheated (SEETHING).
+The panel opens only for a complete structure. It holds 16 polycrystalline silicon,
+one low-grade monocrystalline ingot and one output ingot. The process takes 60 seconds
+at 64 RPM (linear scaling); loss of heat or rotation pauses it. Breaking any structural
+block invalidates the GUI and drops its inventories at the broken position.
+The core and access panel have crafting recipes and JEI displays the crystal-growing recipe,
+conditions and assembly information. All MicroFab items are in the dedicated creative tab.

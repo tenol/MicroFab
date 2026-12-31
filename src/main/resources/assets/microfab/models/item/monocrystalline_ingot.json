@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "microfab:item/monocrystalline_ingot"
+  }
+}
