@@ -28,7 +28,7 @@ GNU Affero General Public License v3.0; see [LICENSE](LICENSE).
 ## 0.3.0 — Reactor conversion and interface
 
 Attach one access panel (two pixels thick) to an external side of a regular Create fluid tank.
-The entire connected tank becomes windowless and darker, and all its faces (including every constituent
+The entire connected tank becomes windowless, retaining Create’s original tank color, and all its faces (including every constituent
 block) expose item and fluid ports. The native tank is the reactant fluid reservoir; its independent
 product reservoir is the same capacity. Automation fills only the input tank with compatible fluid
 and drains only output fluid. Items enter only the reactant inventory and are extracted only from
@@ -79,3 +79,7 @@ A chemical reactor converts one raw wafer plus 250 mB of cleaning reagent into o
 cleaned wafer (120 ticks at volume 1, no heat needed). Bulk washing with water then
 converts the cleaned wafer into one finished silicon wafer. All three recipes are
 shown in JEI, and all wafers are in the MicroFab creative tab.
+
+## 0.5.1 — Visual polish
+
+Flat industrial-style reactor panel item, untinted windowless reactor tanks, and animated 3D equipment previews for the reactor and Czochralski JEI categories.

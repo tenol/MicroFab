@@ -4,8 +4,6 @@ import io.github.tenol.microfab.client.ReactorScreen;
 import io.github.tenol.microfab.client.CrystalScreen;
 import io.github.tenol.microfab.client.CrystalCoreRenderer;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import io.github.tenol.microfab.reactor.ReactorTankIntegration;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.model.DynamicFluidContainerModel;
@@ -43,13 +41,6 @@ public final class MicroFabClient {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(MicroFab.CRYSTAL_CORE_BE.get(), CrystalCoreRenderer::new);
-    }
-
-    @SubscribeEvent
-    public static void blockColors(RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tint) -> state.hasProperty(ReactorTankIntegration.REACTOR)
-                && state.getValue(ReactorTankIntegration.REACTOR) ? 0x777777 : 0xFFFFFF,
-                BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "fluid_tank")));
     }
 
     @SubscribeEvent
