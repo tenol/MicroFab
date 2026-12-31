@@ -14,10 +14,6 @@
   "message.microfab.reactor.status": "%s | Объём: %s | Прогресс: %s%% | Результат: %s / %s мБ",
   "message.microfab.reactor.inactive": "Реактор неактивен: бак может быть занят котлом или другой панелью. Рецепт: %s",
   "category.microfab.chemical_reactor": "Химический реактор",
-  "jei.microfab.heated": "Требуется нагрев",
-  "jei.microfab.no_heat": "Без нагрева",
-  "jei.microfab.base_time": "Базовое время: %s с",
-  "jei.microfab.volume_speed": "Скорость зависит от объёма",
   "gui.microfab.reactor": "Химический реактор",
   "gui.microfab.input_items": "Реагенты",
   "gui.microfab.output_items": "Результаты",
@@ -40,12 +36,7 @@
   "gui.microfab.crystal.rpm": "Требуется вращение",
   "gui.microfab.crystal.ready": "Нагрев и вращение готовы",
   "category.microfab.czochralski": "Установка Чохральского",
-  "jei.microfab.crystal.structure": "Структура: 3 × 3 × 5",
   "jei.microfab.crystal.heat": "6+ горелок со сверхнагревом",
   "jei.microfab.crystal.time": "60 с при 64 об/мин",
-  "jei.microfab.crystal.stress": "Нагрузка: 32 ед./об/мин",
-  "jei.microfab.crystal.build1": "Собери конструкцию 3×3×5 снизу вверх. Уровень 1: девять горелок всполоха.",
-  "jei.microfab.crystal.build2": "Уровни 2 и 5: по девять блоков промышленного железа. Уровень 3: жидкостный бак в центре, вокруг промышленное железо.",
-  "jei.microfab.crystal.build3": "Уровень 4: ядро в центре, две горизонтальные угловые передачи напротив друг друга, панель перпендикулярно им. Остальные места — промышленное железо.",
-  "jei.microfab.crystal.build4": "Подведи вращение к передаче, сверхнагрей минимум шесть горелок. Открой панель и загрузи материалы."
+  "jei.microfab.crystal.stress": "Нагрузка: 32 ед./об/мин"
 }

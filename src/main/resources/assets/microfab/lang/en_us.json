@@ -14,10 +14,6 @@
   "message.microfab.reactor.status": "%s | Volume: %s | Progress: %s%% | Product: %s / %s mB",
   "message.microfab.reactor.inactive": "Reactor inactive: a separate panel or boiler may occupy the tank. Selected: %s",
   "category.microfab.chemical_reactor": "Chemical Reactor",
-  "jei.microfab.heated": "Heated",
-  "jei.microfab.no_heat": "No heat required",
-  "jei.microfab.base_time": "Base time: %s s",
-  "jei.microfab.volume_speed": "Scales with tank volume",
   "gui.microfab.reactor": "Chemical Reactor",
   "gui.microfab.input_items": "Reactants",
   "gui.microfab.output_items": "Products",
@@ -40,12 +36,7 @@
   "gui.microfab.crystal.rpm": "Needs rotation",
   "gui.microfab.crystal.ready": "Heat and rotation available",
   "category.microfab.czochralski": "Czochralski Puller",
-  "jei.microfab.crystal.structure": "Structure: 3 × 3 × 5",
   "jei.microfab.crystal.heat": "6+ superheated burners",
   "jei.microfab.crystal.time": "60 s at 64 RPM",
-  "jei.microfab.crystal.stress": "Stress: 32 SU/RPM",
-  "jei.microfab.crystal.build1": "Build a 3×3×5 structure, from bottom to top. Layer 1: nine blaze burners.",
-  "jei.microfab.crystal.build2": "Layers 2 and 5: nine industrial iron blocks each. Layer 3: industrial iron around a central fluid tank.",
-  "jei.microfab.crystal.build3": "Layer 4: core in the center, two horizontal gearboxes on opposite sides, access panel on a perpendicular side; fill other positions with industrial iron.",
-  "jei.microfab.crystal.build4": "Connect a rotational source to a gearbox and superheat at least six burners. Open the panel to load materials."
+  "jei.microfab.crystal.stress": "Stress: 32 SU/RPM"
 }

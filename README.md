@@ -66,4 +66,8 @@ one low-grade monocrystalline ingot and one output ingot. The process takes 60 s
 at 64 RPM (linear scaling); loss of heat or rotation pauses it. Breaking any structural
 block invalidates the GUI and drops its inventories at the broken position.
 The core and access panel have crafting recipes and JEI displays the crystal-growing recipe,
-conditions and assembly information. All MicroFab items are in the dedicated creative tab.
+operating conditions. All MicroFab items are in the dedicated creative tab.
+
+## 0.4.1 — JEI cleanup
+
+Removed Czochralski assembly information and chemical reactor text explanations from JEI. Processing recipes are unchanged.
