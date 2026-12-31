@@ -1,3 +1,5 @@
 {
-  "item.microfab.silicon": "Кремний"
+  "item.microfab.quartz_powder": "Кварцевый порошок",
+  "item.microfab.coal_powder": "Угольный порошок",
+  "item.microfab.technical_silicon": "Технический кремний"
 }

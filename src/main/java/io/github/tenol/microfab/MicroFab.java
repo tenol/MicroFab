@@ -13,7 +13,9 @@ public final class MicroFab {
     public static final String MOD_ID = "microfab";
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
-    public static final DeferredItem<Item> SILICON = ITEMS.registerSimpleItem("silicon");
+    public static final DeferredItem<Item> QUARTZ_POWDER = ITEMS.registerSimpleItem("quartz_powder");
+    public static final DeferredItem<Item> COAL_POWDER = ITEMS.registerSimpleItem("coal_powder");
+    public static final DeferredItem<Item> TECHNICAL_SILICON = ITEMS.registerSimpleItem("technical_silicon");
 
     public MicroFab(IEventBus modBus) {
         ITEMS.register(modBus);
@@ -22,7 +24,9 @@ public final class MicroFab {
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey().equals(CreativeModeTabs.INGREDIENTS)) {
-            event.accept(SILICON.get());
+            event.accept(QUARTZ_POWDER.get());
+            event.accept(COAL_POWDER.get());
+            event.accept(TECHNICAL_SILICON.get());
         }
     }
 }

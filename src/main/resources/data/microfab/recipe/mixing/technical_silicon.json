@@ -1,0 +1,21 @@
+{
+  "type": "create:mixing",
+  "heat_requirement": "superheated",
+  "ingredients": [
+    {
+      "item": "microfab:quartz_powder"
+    },
+    {
+      "item": "microfab:quartz_powder"
+    },
+    {
+      "item": "microfab:coal_powder"
+    }
+  ],
+  "results": [
+    {
+      "id": "microfab:technical_silicon",
+      "count": 1
+    }
+  ]
+}
