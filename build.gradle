@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'io.github.tenol.microfab'
-version = '0.1.1'
+version = '0.2.0'
 base.archivesName = 'microfab'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
@@ -12,6 +12,10 @@ neoForge {
     version = '21.1.209'
     runs {
         client { client() }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'microfab'
+        }
         server {
             server()
             programArgument '--nogui'
@@ -20,6 +24,18 @@ neoForge {
     mods {
         microfab { sourceSet sourceSets.main }
     }
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+    maven { url = 'https://maven.blamejared.com' }
+}
+
+dependencies {
+    compileOnly('com.simibubi.create:create-1.21.1:6.0.6-107:slim') { transitive = false }
+    compileOnly('net.createmod.ponder:Ponder-NeoForge-1.21.1:1.0.56') { transitive = false }
+    compileOnly('mezz.jei:jei-1.21.1-common-api:19.21.0.247') { transitive = false }
+    compileOnly('mezz.jei:jei-1.21.1-neoforge-api:19.21.0.247') { transitive = false }
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -1,25 +1,95 @@
 package io.github.tenol.microfab;
 
+import io.github.tenol.microfab.reactor.ReactorPanelBlock;
+import io.github.tenol.microfab.reactor.ReactorPanelBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.fluids.BaseFlowingFluid;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 @Mod(MicroFab.MOD_ID)
 public final class MicroFab {
     public static final String MOD_ID = "microfab";
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
+    private static final DeferredRegister<FluidType> FLUID_TYPES =
+            DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, MOD_ID);
+    private static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, MOD_ID);
+
     public static final DeferredItem<Item> QUARTZ_POWDER = ITEMS.registerSimpleItem("quartz_powder");
     public static final DeferredItem<Item> COAL_POWDER = ITEMS.registerSimpleItem("coal_powder");
     public static final DeferredItem<Item> TECHNICAL_SILICON = ITEMS.registerSimpleItem("technical_silicon");
+    public static final DeferredItem<Item> POLYCRYSTALLINE_SILICON = ITEMS.registerSimpleItem("polycrystalline_silicon");
+    public static final DeferredItem<Item> LOW_GRADE_MONOCRYSTALLINE_INGOT = ITEMS.registerSimpleItem("low_grade_monocrystalline_ingot");
+
+    public static final DeferredBlock<ReactorPanelBlock> REACTOR_PANEL = BLOCKS.registerBlock(
+            "reactor_access_panel", ReactorPanelBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion());
+    public static final DeferredItem<?> REACTOR_PANEL_ITEM = ITEMS.registerSimpleBlockItem(REACTOR_PANEL);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ReactorPanelBlockEntity>> REACTOR_PANEL_BE =
+            BLOCK_ENTITIES.register("reactor_access_panel", () ->
+                    BlockEntityType.Builder.of(ReactorPanelBlockEntity::new, REACTOR_PANEL.get()).build(null));
+
+    public static final DeferredHolder<FluidType, FluidType> CLEANING_REAGENT_TYPE = FLUID_TYPES.register(
+            "cleaning_reagent", () -> new FluidType(FluidType.Properties.create()
+                    .descriptionId("fluid_type.microfab.cleaning_reagent")
+                    .density(1000).viscosity(1000).temperature(300)
+                    .canSwim(true).canDrown(true).canConvertToSource(false)
+                    .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_FILL, net.minecraft.sounds.SoundEvents.BUCKET_FILL)
+                    .sound(net.neoforged.neoforge.common.SoundActions.BUCKET_EMPTY, net.minecraft.sounds.SoundEvents.BUCKET_EMPTY)));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> CLEANING_REAGENT = FLUIDS.register(
+            "cleaning_reagent", () -> new BaseFlowingFluid.Source(reagentProperties()));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_CLEANING_REAGENT = FLUIDS.register(
+            "flowing_cleaning_reagent", () -> new BaseFlowingFluid.Flowing(reagentProperties()));
+    public static final DeferredBlock<LiquidBlock> CLEANING_REAGENT_BLOCK = BLOCKS.register(
+            "cleaning_reagent", () -> new LiquidBlock(CLEANING_REAGENT.get(),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)));
+    public static final DeferredItem<BucketItem> CLEANING_REAGENT_BUCKET = ITEMS.register(
+            "cleaning_reagent_bucket", () -> new BucketItem(CLEANING_REAGENT.get(),
+                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+
+    private static BaseFlowingFluid.Properties reagentProperties() {
+        return new BaseFlowingFluid.Properties(CLEANING_REAGENT_TYPE, CLEANING_REAGENT, FLOWING_CLEANING_REAGENT)
+                .block(CLEANING_REAGENT_BLOCK).bucket(CLEANING_REAGENT_BUCKET)
+                .slopeFindDistance(4).levelDecreasePerBlock(1).tickRate(5).explosionResistance(100);
+    }
 
     public MicroFab(IEventBus modBus) {
+        BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        FLUID_TYPES.register(modBus);
+        FLUIDS.register(modBus);
         modBus.addListener(this::addCreativeItems);
+        modBus.addListener(this::registerCapabilities);
+    }
+
+    private void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, REACTOR_PANEL_BE.get(),
+                (be, side) -> be.itemPort(side));
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, REACTOR_PANEL_BE.get(),
+                (be, side) -> be.fluidPort(side));
     }
 
     private void addCreativeItems(BuildCreativeModeTabContentsEvent event) {
@@ -27,6 +97,12 @@ public final class MicroFab {
             event.accept(QUARTZ_POWDER.get());
             event.accept(COAL_POWDER.get());
             event.accept(TECHNICAL_SILICON.get());
+            event.accept(POLYCRYSTALLINE_SILICON.get());
+            event.accept(LOW_GRADE_MONOCRYSTALLINE_INGOT.get());
+        }
+        if (event.getTabKey().equals(CreativeModeTabs.FUNCTIONAL_BLOCKS)) {
+            event.accept(REACTOR_PANEL_ITEM.get());
+            event.accept(CLEANING_REAGENT_BUCKET.get());
         }
     }
 }

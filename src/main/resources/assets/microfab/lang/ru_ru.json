@@ -1,5 +1,21 @@
 {
   "item.microfab.quartz_powder": "Кварцевый порошок",
   "item.microfab.coal_powder": "Угольный порошок",
-  "item.microfab.technical_silicon": "Технический кремний"
+  "item.microfab.technical_silicon": "Технический кремний",
+  "item.microfab.polycrystalline_silicon": "Поликристаллический кремний",
+  "item.microfab.low_grade_monocrystalline_ingot": "Низкокачественный монокристаллический слиток",
+  "block.microfab.reactor_access_panel": "Панель доступа химического реактора",
+  "block.microfab.cleaning_reagent": "Очищающий реагент",
+  "fluid_type.microfab.cleaning_reagent": "Очищающий реагент",
+  "item.microfab.cleaning_reagent_bucket": "Ведро очищающего реагента",
+  "reaction.microfab.cleaning_reagent": "Очищающий реагент",
+  "reaction.microfab.polycrystalline_silicon": "Поликристаллический кремний",
+  "message.microfab.reactor.selected": "Выбранный рецепт: %s",
+  "message.microfab.reactor.status": "%s | Объём: %s | Прогресс: %s%% | Результат: %s / %s мБ",
+  "message.microfab.reactor.inactive": "Реактор неактивен: бак может быть занят котлом или другой панелью. Рецепт: %s",
+  "category.microfab.chemical_reactor": "Химический реактор",
+  "jei.microfab.heated": "Требуется нагрев",
+  "jei.microfab.no_heat": "Без нагрева",
+  "jei.microfab.base_time": "Базовое время: %s с",
+  "jei.microfab.volume_speed": "Скорость зависит от объёма"
 }

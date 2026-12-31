@@ -1,5 +1,21 @@
 {
   "item.microfab.quartz_powder": "Quartz Powder",
   "item.microfab.coal_powder": "Coal Powder",
-  "item.microfab.technical_silicon": "Technical Silicon"
+  "item.microfab.technical_silicon": "Technical Silicon",
+  "item.microfab.polycrystalline_silicon": "Polycrystalline Silicon",
+  "item.microfab.low_grade_monocrystalline_ingot": "Low-Grade Monocrystalline Ingot",
+  "block.microfab.reactor_access_panel": "Chemical Reactor Access Panel",
+  "block.microfab.cleaning_reagent": "Cleaning Reagent",
+  "fluid_type.microfab.cleaning_reagent": "Cleaning Reagent",
+  "item.microfab.cleaning_reagent_bucket": "Cleaning Reagent Bucket",
+  "reaction.microfab.cleaning_reagent": "Cleaning Reagent",
+  "reaction.microfab.polycrystalline_silicon": "Polycrystalline Silicon",
+  "message.microfab.reactor.selected": "Selected reaction: %s",
+  "message.microfab.reactor.status": "%s | Volume: %s | Progress: %s%% | Product: %s / %s mB",
+  "message.microfab.reactor.inactive": "Reactor inactive: a separate panel or boiler may occupy the tank. Selected: %s",
+  "category.microfab.chemical_reactor": "Chemical Reactor",
+  "jei.microfab.heated": "Heated",
+  "jei.microfab.no_heat": "No heat required",
+  "jei.microfab.base_time": "Base time: %s s",
+  "jei.microfab.volume_speed": "Scales with tank volume"
 }

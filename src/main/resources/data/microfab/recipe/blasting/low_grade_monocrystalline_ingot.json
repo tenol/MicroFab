@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "item": "microfab:polycrystalline_silicon"
+  },
+  "result": {
+    "id": "microfab:low_grade_monocrystalline_ingot",
+    "count": 1
+  },
+  "experience": 0.3,
+  "cookingtime": 100
+}
