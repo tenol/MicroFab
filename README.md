@@ -116,3 +116,7 @@ colors do not link, including on corners or shared supports. Vanilla dust can
 bridge colors deliberately. Dye a white wire to craft a colored wire. All wire
 ends show one red pixel at the bottom center of the 3×2 cross-section.
 Existing saved wires remain white.
+
+## 0.5.7 — Saturated powered wires
+
+Powered colored wires increase brightness without mixing in white.
