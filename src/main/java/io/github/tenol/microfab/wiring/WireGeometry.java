@@ -7,7 +7,12 @@ import java.util.List;
 
 public final class WireGeometry {
     private WireGeometry() {}
+    /** The orientation of each cuboid is shared by the outline and texture renderer. */
+    public record Piece(AABB box,Direction direction,boolean corner){}
     public static List<AABB> boxes(int slot,WirePart wire) {
+        return pieces(slot,wire).stream().map(Piece::box).toList();
+    }
+    public static List<Piece> pieces(int slot,WirePart wire) {
         double w=wire.width(),h=wire.thickness();
         double[] center={.5,.5,.5},radius={w/2,w/2,w/2};
         Direction mount=Direction.from3DDataValue(slot);
@@ -16,11 +21,11 @@ public final class WireGeometry {
             center[a]=mount.getAxisDirection()==Direction.AxisDirection.NEGATIVE?h/2:1-h/2;
             radius[a]=h/2;
         }
-        List<AABB> result=new ArrayList<>(9);
-        result.add(box(center,radius,null,0));
+        List<Piece> result=new ArrayList<>(9);
+        result.add(new Piece(box(center,radius,null,0),null,false));
         for(Direction direction:Direction.values()) if((wire.connections&(1<<direction.get3DDataValue()))!=0) {
             double end=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1:0;
-            result.add(box(center,radius,direction,end));
+            result.add(new Piece(box(center,radius,direction,end),direction,false));
         }
         // An external bend occupies the square between the two perpendicular
         // arms. Extend only the owner into the intervening cell by one thickness.
@@ -30,7 +35,7 @@ public final class WireGeometry {
             int a=direction.getAxis().ordinal();
             cornerCenter[a]=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1+h/2:-h/2;
             cornerRadius[a]=h/2;
-            result.add(box(cornerCenter,cornerRadius,null,0));
+            result.add(new Piece(box(cornerCenter,cornerRadius,null,0),direction,true));
         }
         return result;
     }

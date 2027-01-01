@@ -96,3 +96,10 @@ a copper ingot and redstone dust. No external wiring mod dependencies.
 
 Connected wires wrap around exterior block edges with a single 2×2×3 pixel corner segment.
 Wire is grey when unpowered and lighter grey when carrying any nonzero signal.
+
+## 0.5.4 — Wire texture atlas
+
+Wire atlas files `white_wire_off.png` and `white_wire_on.png` are 16×16.
+Top: x=0–15, y=0–2; side: x=0–15, y=3–4; end: x=0–2, y=5–6;
+junction: x=4–6, y=5–7. Arms and exterior bends use cropped 1:1 UVs;
+the item uses the off atlas. Any nonzero signal selects the on atlas.

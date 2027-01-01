@@ -17,7 +17,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.AABB;
 
 public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
-    private static final ResourceLocation SURFACE=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire");
+    private static final ResourceLocation OFF=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire_off");
+    private static final ResourceLocation ON=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire_on");
     public WireRenderer(BlockEntityRendererProvider.Context context){}
     @Override public AABB getRenderBoundingBox(WiringEntity entity){
         return new AABB(entity.getBlockPos()).inflate(2/16.0);
@@ -28,32 +29,83 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
         for(int slot=0;slot<6;slot++){
             WirePart part=entity.part(slot);
             if(part==null)continue;
-            TextureAtlasSprite sprite=atlas.apply(SURFACE);
+            TextureAtlasSprite sprite=atlas.apply(part.power()>0?ON:OFF);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
-            for(AABB box:WireGeometry.boxes(slot,part))
-                cuboid(consumer,pose.last(),box,sprite,outward,part.power()>0,light,overlay);
+            for(var piece:WireGeometry.pieces(slot,part))
+                cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,light,overlay);
         }
     }
-    private static void cuboid(VertexConsumer c,PoseStack.Pose p,AABB a,TextureAtlasSprite s,Direction outward,boolean powered,int light,int overlay){
+    private static void cuboid(VertexConsumer c,PoseStack.Pose p,WireGeometry.Piece piece,TextureAtlasSprite s,
+                               Direction outward,int connections,int light,int overlay){
+        AABB a=piece.box();
         float x=(float)a.minX,y=(float)a.minY,z=(float)a.minZ,X=(float)a.maxX,Y=(float)a.maxY,Z=(float)a.maxZ;
         if(X-x<.0001f||Y-y<.0001f||Z-z<.0001f)return;
-        // Solid white-grey material; no wire contacts, colors or complex UV atlas.
-        face(c,p,s,shade(powered,outward,Direction.DOWN),light,overlay,0,-1,0,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
-        face(c,p,s,shade(powered,outward,Direction.UP),light,overlay,0,1,0,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
-        face(c,p,s,shade(powered,outward,Direction.NORTH),light,overlay,0,0,-1,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
-        face(c,p,s,shade(powered,outward,Direction.SOUTH),light,overlay,0,0,1,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
-        face(c,p,s,shade(powered,outward,Direction.WEST),light,overlay,-1,0,0,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
-        face(c,p,s,shade(powered,outward,Direction.EAST),light,overlay,1,0,0,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
+        face(c,p,s,piece,outward,connections,Direction.DOWN,light,overlay,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
+        face(c,p,s,piece,outward,connections,Direction.UP,light,overlay,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
+        face(c,p,s,piece,outward,connections,Direction.NORTH,light,overlay,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
+        face(c,p,s,piece,outward,connections,Direction.SOUTH,light,overlay,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
+        face(c,p,s,piece,outward,connections,Direction.WEST,light,overlay,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
+        face(c,p,s,piece,outward,connections,Direction.EAST,light,overlay,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
     }
-    private static int shade(boolean powered,Direction outward,Direction face){
-        int value=face==outward? (powered?220:158): face==outward.getOpposite()? (powered?153:108): (powered?184:132);
-        return 0xFF000000|(value<<16)|(value<<8)|value;
+    private static Direction.Axis otherAxis(Direction.Axis a,Direction.Axis b){
+        for(Direction.Axis axis:Direction.Axis.values())if(axis!=a&&axis!=b)return axis;
+        throw new IllegalArgumentException("Expected perpendicular axes");
     }
-    private static void face(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite sprite,int color,int light,int overlay,
-                             float nx,float ny,float nz,float[] v){
-        float[] u={sprite.getU0(),sprite.getU1(),sprite.getU1(),sprite.getU0()};
-        float[] t={sprite.getV1(),sprite.getV1(),sprite.getV0(),sprite.getV0()};
-        for(int i=0;i<4;i++)c.addVertex(pose,v[3*i],v[3*i+1],v[3*i+2]).setColor(color)
-                .setUv(u[i],t[i]).setOverlay(overlay).setLight(light).setNormal(pose,nx,ny,nz);
+    private static float min(AABB box,Direction.Axis axis){
+        return (float)switch(axis){case X->box.minX;case Y->box.minY;case Z->box.minZ;};
+    }
+    private static float max(AABB box,Direction.Axis axis){
+        return (float)switch(axis){case X->box.maxX;case Y->box.maxY;case Z->box.maxZ;};
+    }
+    private static float local(float[] v,int i,Direction.Axis axis,AABB box){
+        return (v[3*i+axis.ordinal()]-min(box,axis))*16;
+    }
+    private static float longitudinal(float[] v,int i,Direction.Axis axis,AABB box){
+        // A corner crosses a cell boundary; use the corresponding two pixels
+        // of the repeating strip in the next cell, not a rescaled strip.
+        float origin=(float)Math.floor((min(box,axis)+max(box,axis))*.5);
+        return (v[3*i+axis.ordinal()]-origin)*16;
+    }
+    private static float depth(float[] v,int i,Direction outward,AABB box){
+        var axis=outward.getAxis();
+        return outward.getAxisDirection()==Direction.AxisDirection.POSITIVE?
+                (max(box,axis)-v[3*i+axis.ordinal()])*16:local(v,i,axis,box);
+    }
+    private static void face(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite sprite,WireGeometry.Piece piece,
+                             Direction outward,int connections,Direction face,int light,int overlay,float[] v){
+        AABB box=piece.box(); Direction along=piece.direction();
+        var normal=face.getAxis(); var mount=outward.getAxis();
+        if(along==null&&normal!=mount&&(connections&(1<<face.get3DDataValue()))!=0)return;
+        if(along!=null&&face==along.getOpposite())return; // central pad or preceding arm
+        if(piece.corner()&&face==outward.getOpposite())return; // second arm
+        for(int i=0;i<4;i++){
+            float u,t;
+            if(along==null){
+                if(normal==mount){
+                    var a=mount==Direction.Axis.X?Direction.Axis.Y:Direction.Axis.X;
+                    var b=otherAxis(mount,a);
+                    u=4+local(v,i,a,box);t=5+local(v,i,b,box); // 3x3 junction
+                }else {
+                    u=local(v,i,otherAxis(normal,mount),box);t=5+depth(v,i,outward,box); // 3x2 end
+                }
+            }else{
+                var length=along.getAxis();
+                var width=otherAxis(length,mount);
+                if(piece.corner()&&face==along){
+                    u=longitudinal(v,i,mount,box);t=local(v,i,width,box); // second outward face of bend
+                }else if(normal==mount){
+                    u=longitudinal(v,i,length,box);t=local(v,i,width,box); // 16x3 top
+                }else if(normal==length){
+                    u=local(v,i,width,box);t=5+depth(v,i,outward,box); // 3x2 end
+                }else{
+                    u=longitudinal(v,i,length,box);t=3+depth(v,i,outward,box); // 16x2 side
+                }
+            }
+            float atlasU=sprite.getU0()+(sprite.getU1()-sprite.getU0())*u/16;
+            float atlasV=sprite.getV0()+(sprite.getV1()-sprite.getV0())*t/16;
+            c.addVertex(pose,v[3*i],v[3*i+1],v[3*i+2]).setColor(0xFFFFFFFF)
+                    .setUv(atlasU,atlasV).setOverlay(overlay).setLight(light)
+                    .setNormal(pose,face.getStepX(),face.getStepY(),face.getStepZ());
+        }
     }
 }

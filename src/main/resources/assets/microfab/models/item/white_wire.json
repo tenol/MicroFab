@@ -2,9 +2,8 @@
   "parent": "minecraft:block/block",
   "gui_light": "side",
   "textures": {
-    "top": "microfab:block/white_wire",
-    "side": "microfab:block/white_wire_side",
-    "particle": "#top"
+    "wire": "microfab:block/white_wire_off",
+    "particle": "microfab:block/white_wire"
   },
   "elements": [
     {
@@ -20,22 +19,60 @@
       ],
       "faces": {
         "up": {
-          "texture": "#top"
+          "texture": "#wire",
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "rotation": 90
         },
         "down": {
-          "texture": "#side"
+          "texture": "#wire",
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "rotation": 90
         },
         "north": {
-          "texture": "#side"
+          "texture": "#wire",
+          "uv": [
+            0,
+            5,
+            3,
+            7
+          ]
         },
         "south": {
-          "texture": "#side"
+          "texture": "#wire",
+          "uv": [
+            0,
+            5,
+            3,
+            7
+          ]
         },
         "west": {
-          "texture": "#side"
+          "texture": "#wire",
+          "uv": [
+            0,
+            3,
+            16,
+            5
+          ]
         },
         "east": {
-          "texture": "#side"
+          "texture": "#wire",
+          "uv": [
+            0,
+            3,
+            16,
+            5
+          ]
         }
       }
     }
