@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "microfab:dff_gate"
+    },
+    {
+      "item": "microfab:xor_gate"
+    }
+  ],
+  "result": {
+    "id": "microfab:tff_gate",
+    "count": 1
+  }
+}

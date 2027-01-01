@@ -175,3 +175,7 @@ DFF plate: Q on the front, D at the rear, CLK on the left. Samples the
 settled D input on each rising CLK edge and publishes the captured bit one
 game tick later, even if D or CLK has since changed. Q and clock/capture
 state persist across saves. No new combinational gate delays.
+
+## 0.8.1 — Additional flip-flops
+
+TFF, DFF-R, and two-block DFF-RS. Asynchronous active-high reset/set, reset priority, one game tick output latency.

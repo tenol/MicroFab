@@ -40,9 +40,9 @@ public final class GateNetwork {
             if(!state.is(next.gate)||state.getValue(GateBlock.FACING)!=next.facing)continue;
             boolean changed=state.getValue(GateBlock.POWERED)!=next.powered;
             BlockState result=state.setValue(GateBlock.POWERED,next.powered);
-            if(next.gate instanceof DffBlock){
-                if(state.getValue(DffBlock.CAPTURED)==0)continue;
-                result=result.setValue(DffBlock.CAPTURED,0);
+            if(next.gate instanceof DffBlock dff){
+                if(state.getValue(DffBlock.CAPTURED)!=0)dff.publish(level,pos,state,next.powered);
+                continue;
             }
             if(result!=state)level.setBlock(pos,result,changed?Block.UPDATE_ALL:Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
             if(changed)level.updateNeighborsAt(pos.relative(next.facing),next.gate);

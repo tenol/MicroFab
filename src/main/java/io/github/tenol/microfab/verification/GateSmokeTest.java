@@ -194,4 +194,50 @@ public class GateSmokeTest {
         h.runAfterDelay(11,()->h.assertTrue(aq.part(0).power()==15&&bq.part(0).power()==0,"Second edge early"));
         h.runAfterDelay(12,()->{h.assertTrue(aq.part(0).power()==0&&bq.part(0).power()==15,"DFF chain failed on second edge");h.succeed();});
     }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void additionalFlipFlops(GameTestHelper h){
+        var t=GateRegistry.TFF.get();var r=GateRegistry.DFF_R.get();var rs=GateRegistry.DFF_RS.get();
+        BlockPos tp=new BlockPos(4,2,3),rp=new BlockPos(9,2,3),lp=new BlockPos(14,2,4),rr=lp.south();
+        for(BlockPos p:new BlockPos[]{tp,rp,lp,rr})h.setBlock(p.below(),Blocks.STONE);
+        h.setBlock(tp,t.defaultBlockState().setValue(GateBlock.FACING,Direction.EAST));
+        h.setBlock(rp,r.defaultBlockState().setValue(GateBlock.FACING,Direction.EAST));
+        var left=rs.defaultBlockState().setValue(GateBlock.FACING,Direction.EAST);
+        h.setBlock(lp,left);
+        rs.setPlacedBy(h.getLevel(),h.absolutePos(lp),left,null,new net.minecraft.world.item.ItemStack(rs));
+        h.assertTrue(h.getBlockState(rr).is(rs)&&h.getBlockState(rr).getValue(RsDffBlock.RIGHT),"RS right half missing");
+        var tq=wire(h,tp.east());var rq=wire(h,rp.east());var q=wire(h,lp.east());
+        h.setBlock(rr.east().below(),Blocks.STONE);h.setBlock(rr.east(),WireRegistry.BLOCK.get());
+        WiringEntity nq=h.getBlockEntity(rr.east());
+        h.assertTrue(nq.add(0,net.minecraft.world.item.DyeColor.RED,false),"Complement wire placement");
+        h.runAfterDelay(5,()->{
+            h.assertTrue(nq.part(0).power()==15&&q.part(0).power()==0,"Initial RS complement");
+            source(h,tp.west(),15);source(h,rp.west(),15);source(h,lp.west(),15);
+            source(h,tp.north(),15);source(h,rp.north(),15);source(h,lp.north(),15);
+        });
+        h.runAfterDelay(6,()->h.assertTrue(tq.part(0).power()==0&&rq.part(0).power()==0&&q.part(0).power()==0,"Flip-flop early Q"));
+        h.runAfterDelay(7,()->{
+            h.assertTrue(tq.part(0).power()==15&&rq.part(0).power()==15&&q.part(0).power()==15&&nq.part(0).power()==0,"Capture failed");
+            h.setBlock(tp.north(),Blocks.AIR);source(h,rp.south(),15);source(h,rr.west(),15);
+        });
+        h.runAfterDelay(8,()->h.assertTrue(rq.part(0).power()==15&&q.part(0).power()==15,"Async reset early"));
+        h.runAfterDelay(9,()->{
+            h.assertTrue(rq.part(0).power()==0&&q.part(0).power()==0&&nq.part(0).power()==15,"Async reset failed");
+            source(h,tp.north(),15);h.setBlock(rp.south(),Blocks.AIR);source(h,rr.south(),15);
+        });
+        h.runAfterDelay(11,()->{
+            h.assertTrue(tq.part(0).power()==0&&rq.part(0).power()==0&&q.part(0).power()==0,"Toggle or reset priority failed");
+            h.setBlock(rr.west(),Blocks.AIR);
+        });
+        h.runAfterDelay(13,()->{
+            h.assertTrue(q.part(0).power()==15&&nq.part(0).power()==0,"Async set failed");
+            h.setBlock(rr.south(),Blocks.AIR);h.setBlock(tp.west(),Blocks.AIR);h.setBlock(tp.north(),Blocks.AIR);
+        });
+        h.runAfterDelay(15,()->source(h,tp.north(),15));
+        h.runAfterDelay(17,()->{
+            h.assertTrue(tq.part(0).power()==0&&q.part(0).power()==15,"Hold failed");
+            h.setBlock(rr,Blocks.AIR);
+            h.assertTrue(h.getBlockState(lp).isAir(),"Paired block was not removed");
+            h.succeed();
+        });
+    }
 }

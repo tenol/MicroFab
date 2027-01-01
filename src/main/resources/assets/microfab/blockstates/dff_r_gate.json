@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "microfab:block/dff_r_gate"
+    },
+    "facing=east": {
+      "model": "microfab:block/dff_r_gate",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "microfab:block/dff_r_gate",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "microfab:block/dff_r_gate",
+      "y": 270
+    }
+  }
+}

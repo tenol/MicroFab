@@ -1,0 +1,23 @@
+{
+  "parent": "microfab:block/dff_r_gate",
+  "display": {
+    "gui": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.875,
+        0.875,
+        0.875
+      ]
+    }
+  },
+  "gui_light": "front"
+}
