@@ -27,8 +27,16 @@ public final class WireRegistry {
     private static final Map<DyeColor,DeferredItem<WireItem>> WIRES=new EnumMap<>(DyeColor.class);
     static {
         for(DyeColor color:DyeColor.values())
-            WIRES.put(color,ITEMS.register(color.getName()+"_wire",()->new WireItem(new Item.Properties(),color)));
+            WIRES.put(color,ITEMS.register(color.getName()+"_wire",()->new WireItem(new Item.Properties(),color,false)));
     }
+    private static final Map<DyeColor,DeferredItem<WireItem>> BUSES=new EnumMap<>(DyeColor.class);
+    static {
+        for(DyeColor color:DyeColor.values())
+            BUSES.put(color,ITEMS.register(color.getName()+"_bus",()->new WireItem(new Item.Properties(),color,true)));
+    }
+    public static final DeferredItem<WireItem> UNIVERSAL_BUS=
+            ITEMS.register("universal_bus",()->new WireItem(new Item.Properties(),null,true));
+    public static WireItem bus(DyeColor color){return color==null?UNIVERSAL_BUS.get():BUSES.get(color).get();}
     public static final DeferredItem<WireItem> WHITE_WIRE=WIRES.get(DyeColor.WHITE);
     public static WireItem item(DyeColor color){return WIRES.get(color).get();}
     private WireRegistry() {}
@@ -36,5 +44,6 @@ public final class WireRegistry {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
         NeoForge.EVENT_BUS.addListener(WireNetwork::tick);
     }
-    public static void creative(CreativeModeTab.Output output) { for(DyeColor color:DyeColor.values())output.accept(item(color)); }
+    public static void creative(CreativeModeTab.Output output) { for(DyeColor color:DyeColor.values())output.accept(item(color));
+        output.accept(UNIVERSAL_BUS.get());for(DyeColor color:DyeColor.values())output.accept(bus(color)); }
 }

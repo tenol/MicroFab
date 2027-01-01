@@ -46,7 +46,7 @@ public final class WiringBlock extends BaseEntityBlock {
         int max=0;
         for(int i=0;i<6;i++){
             WirePart p=e.part(i);
-            if(p==null||!WirePart.vanillaSide(i,side))continue;
+            if(p==null||p.bus()||!WirePart.vanillaSide(i,side))continue;
             if(strong&&Direction.from3DDataValue(i)!=side)continue;
             max=Math.max(max,p.power());
         }
@@ -54,7 +54,7 @@ public final class WiringBlock extends BaseEntityBlock {
     }
     @Override public boolean canConnectRedstone(BlockState state,BlockGetter level,BlockPos pos,@Nullable Direction direction) {
         if(direction==null||!(level.getBlockEntity(pos) instanceof WiringEntity e))return false;
-        for(int i=0;i<6;i++)if(e.part(i)!=null&&WirePart.vanillaSide(i,direction.getOpposite()))return true;
+        for(int i=0;i<6;i++)if(e.part(i)!=null&&!e.part(i).bus()&&WirePart.vanillaSide(i,direction.getOpposite()))return true;
         return false;
     }
     @Override protected void neighborChanged(BlockState state,Level level,BlockPos pos,Block block,BlockPos from,boolean moving){

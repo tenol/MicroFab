@@ -33,8 +33,12 @@ public final class WireGeometry {
             if(direction.getAxis()==mount.getAxis()||(wire.outerCorners&(1<<direction.get3DDataValue()))==0)continue;
             double[] cornerCenter=center.clone(),cornerRadius=radius.clone();
             int a=direction.getAxis().ordinal();
-            cornerCenter[a]=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1+h/2:-h/2;
-            cornerRadius[a]=h/2;
+            boolean otherBus=(wire.cornerBuses&(1<<direction.get3DDataValue()))!=0;
+            double otherH=(otherBus?4:2)/16.0,otherW=(otherBus?6:3)/16.0;
+            cornerCenter[a]=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1+otherH/2:-otherH/2;
+            cornerRadius[a]=otherH/2;
+            for(Direction.Axis axis:Direction.Axis.values())
+                if(axis!=direction.getAxis()&&axis!=mount.getAxis())cornerRadius[axis.ordinal()]=Math.min(w,otherW)/2;
             result.add(new Piece(box(cornerCenter,cornerRadius,null,0),direction,true));
         }
         return result;

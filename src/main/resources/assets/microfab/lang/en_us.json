@@ -59,5 +59,22 @@
   "item.microfab.brown_wire": "Brown Wire",
   "item.microfab.green_wire": "Green Wire",
   "item.microfab.red_wire": "Red Wire",
-  "item.microfab.black_wire": "Black Wire"
+  "item.microfab.black_wire": "Black Wire",
+  "item.microfab.universal_bus": "Universal Bus",
+  "item.microfab.white_bus": "White Bus",
+  "item.microfab.orange_bus": "Orange Bus",
+  "item.microfab.magenta_bus": "Magenta Bus",
+  "item.microfab.light_blue_bus": "Light Blue Bus",
+  "item.microfab.yellow_bus": "Yellow Bus",
+  "item.microfab.lime_bus": "Lime Bus",
+  "item.microfab.pink_bus": "Pink Bus",
+  "item.microfab.gray_bus": "Gray Bus",
+  "item.microfab.light_gray_bus": "Light Gray Bus",
+  "item.microfab.cyan_bus": "Cyan Bus",
+  "item.microfab.purple_bus": "Purple Bus",
+  "item.microfab.blue_bus": "Blue Bus",
+  "item.microfab.brown_bus": "Brown Bus",
+  "item.microfab.green_bus": "Green Bus",
+  "item.microfab.red_bus": "Red Bus",
+  "item.microfab.black_bus": "Black Bus"
 }

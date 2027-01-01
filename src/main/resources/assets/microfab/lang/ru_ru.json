@@ -59,5 +59,22 @@
   "item.microfab.brown_wire": "Коричневый провод",
   "item.microfab.green_wire": "Зелёный провод",
   "item.microfab.red_wire": "Красный провод",
-  "item.microfab.black_wire": "Чёрный провод"
+  "item.microfab.black_wire": "Чёрный провод",
+  "item.microfab.universal_bus": "Универсальная шина",
+  "item.microfab.white_bus": "Белая шина",
+  "item.microfab.orange_bus": "Оранжевая шина",
+  "item.microfab.magenta_bus": "Пурпурная шина",
+  "item.microfab.light_blue_bus": "Голубая шина",
+  "item.microfab.yellow_bus": "Жёлтая шина",
+  "item.microfab.lime_bus": "Лаймовая шина",
+  "item.microfab.pink_bus": "Розовая шина",
+  "item.microfab.gray_bus": "Серая шина",
+  "item.microfab.light_gray_bus": "Светло-серая шина",
+  "item.microfab.cyan_bus": "Бирюзовая шина",
+  "item.microfab.purple_bus": "Фиолетовая шина",
+  "item.microfab.blue_bus": "Синяя шина",
+  "item.microfab.brown_bus": "Коричневая шина",
+  "item.microfab.green_bus": "Зелёная шина",
+  "item.microfab.red_bus": "Красная шина",
+  "item.microfab.black_bus": "Чёрная шина"
 }

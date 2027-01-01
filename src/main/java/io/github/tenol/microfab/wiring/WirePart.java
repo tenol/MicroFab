@@ -7,24 +7,40 @@ import net.minecraft.world.item.DyeColor;
 /** One surface-mounted, analogue redstone conductor. */
 public final class WirePart {
     private final DyeColor color;
-    public WirePart(){this(DyeColor.WHITE);}
-    public WirePart(DyeColor color){this.color=color;}
-    public DyeColor color(){return color;}
-    public boolean connects(WirePart other){return other!=null&&other.color==color;}
-    private int power;
-    public int connections;
-    /** Exterior bends rendered by this part only (one owner per bend). */
-    public int outerCorners;
-    public int power(){return power;}
-    public boolean setPower(int level){
-        int next=Math.max(0,Math.min(15,level));
-        if(power==next)return false;
-        power=next;
-        return true;
+    private final boolean bus;
+    private final int[] power;
+    public WirePart(){this(DyeColor.WHITE,false);}
+    public WirePart(DyeColor color){this(color,false);}
+    public WirePart(DyeColor color,boolean bus){
+        this.color=color;this.bus=bus;this.power=new int[bus?16:1];
     }
-    public ItemStack stack(){return new ItemStack(WireRegistry.item(color));}
-    public double width(){return 3/16.0;}
-    public double thickness(){return 2/16.0;}
+    public DyeColor color(){return color;}
+    public boolean bus(){return bus;}
+    public boolean supports(int channel){return bus||color.getId()==channel;}
+    public boolean connects(WirePart other){
+        if(other==null)return false;
+        if(bus!=other.bus)return true; // a colored wire is a tap of exactly its own signal
+        return color==other.color||(bus&&(color==null||other.color==null));
+    }
+    public int connections;
+    public int outerCorners;
+    /** Owned external bends whose other arm is a bus. */
+    public int cornerBuses;
+    public int power(){
+        int max=0;for(int value:power)max=Math.max(max,value);return max;
+    }
+    public int power(int channel){return supports(channel)?power[bus?channel:0]:0;}
+    public boolean setPower(int level){return setPower(bus?0:color.getId(),level);}
+    public boolean setPower(int channel,int level){
+        if(!supports(channel))return false;
+        int i=bus?channel:0,next=Math.max(0,Math.min(15,level));
+        if(power[i]==next)return false;
+        power[i]=next;return true;
+    }
+    public int[] channels(){return power.clone();}
+    public ItemStack stack(){return new ItemStack(bus?WireRegistry.bus(color):WireRegistry.item(color));}
+    public double width(){return (bus?6:3)/16.0;}
+    public double thickness(){return (bus?4:2)/16.0;}
     public static boolean vanillaSide(int slot,Direction side){
         Direction mount=Direction.from3DDataValue(slot);
         return side.getAxis()!=mount.getAxis()||side==mount;

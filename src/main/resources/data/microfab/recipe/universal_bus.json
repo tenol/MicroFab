@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "microfab:white_wire"
+    },
+    {
+      "item": "microfab:white_wire"
+    },
+    {
+      "item": "microfab:white_wire"
+    },
+    {
+      "item": "microfab:white_wire"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "id": "microfab:universal_bus",
+    "count": 1
+  }
+}

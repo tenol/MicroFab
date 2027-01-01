@@ -29,7 +29,11 @@ public final class WireNetwork {
         if(dirty==null||dirty.isEmpty())return;
         new Solver(level).solve(dirty);
     }
-    private record Part(BlockPos pos,int slot){}
+    private record Part(BlockPos pos,int slot,int channel){
+        Part(BlockPos pos,int slot){this(pos,slot,-1);}
+        Part channel(int c){return new Part(pos,slot,c);}
+        Part physical(){return channel(-1);}
+    }
     private record Link(Part target,Direction direction){}
     private record Dust(BlockPos pos,int distance){}
     private record OutputEdge(Component target,int loss){}
@@ -69,7 +73,7 @@ public final class WireNetwork {
                     if(e!=null){
                         for(int i=0;i<6;i++){
                             WirePart p=e.part(i);
-                            if(p!=null)component(new Part(pos,i));
+                            if(p!=null)start(new Part(pos,i),p);
                         }
                     }else if(level.hasChunkAt(pos)){
                         BlockState s=level.getBlockState(pos);
@@ -83,8 +87,8 @@ public final class WireNetwork {
                                 if(neighbor==null)continue;
                                 for(int i=0;i<6;i++){
                                     WirePart p=neighbor.part(i);
-                                    if(p!=null&&WirePart.vanillaSide(i,d.getOpposite()))
-                                        component(new Part(pos.relative(d),i));
+                                    if(p!=null&&!p.bus()&&WirePart.vanillaSide(i,d.getOpposite()))
+                                        start(new Part(pos.relative(d),i),p);
                                 }
                             }
                         }
@@ -96,7 +100,7 @@ public final class WireNetwork {
                     Component comp=components.get(index);Scan scan=new Scan();
                     for(Part n:comp.nodes){
                         WirePart p=wire(n);
-                        if(p!=null)for(Direction d:Direction.values()){
+                        if(p!=null&&!p.bus())for(Direction d:Direction.values()){
                             if(WirePart.vanillaSide(n.slot,d))
                                 scan.merge(external(n.pos.relative(d),d,true,p.color()),0);
                         }
@@ -120,9 +124,9 @@ public final class WireNetwork {
                 }
                 for(Component c:components)for(Part n:c.nodes){
                     WirePart p=wire(n);
-                    if(p!=null&&p.setPower(c.power)){
+                    if(p!=null&&p.setPower(n.channel,c.power)){
                         updated.add(n.pos);
-                        powerChanged.add(n.pos);
+                        if(!p.bus())powerChanged.add(n.pos);
                     }
                 }
             }finally{READING.remove();}
@@ -133,6 +137,10 @@ public final class WireNetwork {
                 for(Direction d:Direction.values())if(level.hasChunkAt(pos.relative(d)))level.updateNeighborsAt(pos.relative(d),WireRegistry.BLOCK.get());
             }
         }
+        void start(Part physical,WirePart p){
+            if(p.bus()){for(int c=0;c<16;c++)component(physical.channel(c));}
+            else component(physical.channel(p.color().getId()));
+        }
         Component component(Part first){
             Component known=byNode.get(first);if(known!=null)return known;
             Component comp=new Component();components.add(comp);
@@ -140,10 +148,10 @@ public final class WireNetwork {
             for(int i=0;i<comp.nodes.size();i++){
                 Part n=comp.nodes.get(i);WirePart p=wire(n);
                 if(p==null)continue;
-                for(Link link:links.computeIfAbsent(n,this::findLinks)){
+                for(Link link:links.computeIfAbsent(n.physical(),this::findLinks)){
                     WirePart other=wire(link.target);
-                    if(other==null)continue;
-                    Part next=link.target;
+                    if(other==null||!other.supports(n.channel))continue;
+                    Part next=link.target.channel(n.channel);
                     if(byNode.putIfAbsent(next,comp)==null)comp.nodes.add(next);
                 }
             }
@@ -158,7 +166,7 @@ public final class WireNetwork {
             BlockPos pos=ref.pos;int slot=ref.slot;WirePart p=wire(ref);
             if(p==null)return list;
             Direction mount=Direction.from3DDataValue(slot);
-            int corners=0;
+            int corners=0,cornerBuses=0;
             for(Direction d:Direction.values()){
                 if(d.getAxis()==mount.getAxis())continue;
                 add(list,ref,new Part(pos,d.get3DDataValue()),d);
@@ -170,14 +178,17 @@ public final class WireNetwork {
                         add(list,ref,around,d);
                         // The reverse link has the opposite ordering, so exactly one part
                         // renders the common 2x2x3 corner in the intervening cell.
-                        if(slot<around.slot)corners|=1<<d.get3DDataValue();
+                        if(slot<around.slot){
+                            corners|=1<<d.get3DDataValue();
+                            if(wire(around).bus())cornerBuses|=1<<d.get3DDataValue();
+                        }
                     }
                 }
             }
             int mask=0;
             for(Link link:list)mask|=1<<link.direction.get3DDataValue();
             for(Direction d:Direction.values()){
-                if(!WirePart.vanillaSide(slot,d)|| (slot<6&&d==Direction.from3DDataValue(slot)))continue;
+                if(p.bus()||!WirePart.vanillaSide(slot,d)|| (slot<6&&d==Direction.from3DDataValue(slot)))continue;
                 BlockPos other=pos.relative(d);
                 if(!level.hasChunkAt(other)||entity(other)!=null)continue;
                 BlockState state=level.getBlockState(other);
@@ -185,8 +196,8 @@ public final class WireNetwork {
                         || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
                     mask|=1<<d.get3DDataValue();
             }
-            if(p.connections!=mask||p.outerCorners!=corners){
-                p.connections=mask;p.outerCorners=corners;updated.add(pos);
+            if(p.connections!=mask||p.outerCorners!=corners||p.cornerBuses!=cornerBuses){
+                p.connections=mask;p.outerCorners=corners;p.cornerBuses=cornerBuses;updated.add(pos);
             }
             return list;
         }
@@ -197,9 +208,9 @@ public final class WireNetwork {
             if(entity==null)return;
             for(int i=0;i<6;i++){
                 WirePart p=entity.part(i);
-                if(p==null||!WirePart.vanillaSide(i,side)||(color!=null&&p.color()!=color))continue;
+                if(p==null||p.bus()||!WirePart.vanillaSide(i,side)||(color!=null&&p.color()!=color))continue;
                 if(strong&&Direction.from3DDataValue(i)!=side)continue;
-                scan.add(new Part(pos,i),0);
+                scan.add(new Part(pos,i,p.color().getId()),0);
             }
         }
         Scan external(BlockPos pos,Direction from,boolean allowDust,DyeColor color){

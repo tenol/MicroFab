@@ -164,6 +164,68 @@ public class WiringSmokeTest {
         });
     }
 
+    private static WiringEntity bus(GameTestHelper h,BlockPos p,int slot,DyeColor jacket){
+        h.setBlock(p.relative(Direction.from3DDataValue(slot)),Blocks.STONE);
+        if(!(h.getLevel().getBlockEntity(h.absolutePos(p)) instanceof WiringEntity))
+            h.setBlock(p,WireRegistry.BLOCK.get());
+        WiringEntity e=h.getBlockEntity(p);
+        h.assertTrue(e.add(slot,jacket,true),"Could not place bus");
+        return e;
+    }
+    @GameTest(template="wiring_test",timeoutTicks=65)
+    public static void independentBusChannels(GameTestHelper h){
+        var items=new java.util.HashSet<net.minecraft.world.item.Item>();
+        items.add(WireRegistry.bus(null));
+        for(DyeColor color:DyeColor.values())items.add(WireRegistry.bus(color));
+        h.assertTrue(items.size()==17,"Expected seventeen bus jackets");
+        BlockPos first=new BlockPos(3,2,3),last=new BlockPos(17,2,3);
+        for(int x=3;x<=17;x++)bus(h,new BlockPos(x,2,3),FLOOR,x<=4?DyeColor.RED:x==5?null:DyeColor.BLUE);
+        put(h,first.west(),FLOOR,DyeColor.WHITE);
+        put(h,first.north(),FLOOR,DyeColor.RED);
+        put(h,last.east(),FLOOR,DyeColor.WHITE);
+        put(h,last.south(),FLOOR,DyeColor.RED);
+        put(h,last.north(),FLOOR,DyeColor.BLUE);
+        BlockPos split=new BlockPos(10,2,4);
+        WiringEntity isolated=bus(h,split,FLOOR,DyeColor.YELLOW);
+        source(h,first.west().west(),7);
+        source(h,first.north().north(),12);
+        source(h,new BlockPos(9,2,2),15); // buses cannot read vanilla redstone directly
+        h.runAfterDelay(10,()->{
+            WirePart trunk=((WiringEntity)h.getBlockEntity(last)).part(FLOOR);
+            h.assertTrue(trunk.power(DyeColor.WHITE.getId())==7&&trunk.power(DyeColor.RED.getId())==12,"Bus altered or merged analog channels");
+            h.assertTrue(power(h,last.east(),FLOOR)==7&&power(h,last.south(),FLOOR)==12&&power(h,last.north(),FLOOR)==0,"Incorrect bus taps");
+            h.assertTrue(isolated.part(FLOOR).power()==0&&isolated.part(FLOOR).connections==0,"Different bus jackets joined directly");
+            h.assertTrue(trunk.stack().is(WireRegistry.bus(DyeColor.BLUE)),"Bus does not preserve jacket on drop");
+            h.setBlock(first.north().north(),Blocks.AIR);
+        });
+        h.runAfterDelay(25,()->{
+            h.assertTrue(power(h,last.south(),FLOOR)==0&&power(h,last.east(),FLOOR)==7,"Bus channels latched or interfered");
+            h.setBlock(new BlockPos(5,2,3),Blocks.AIR);
+        });
+        h.runAfterDelay(40,()->{
+            h.assertTrue(power(h,last.east(),FLOOR)==0,"Disconnected bus retained power");
+            h.succeed();
+        });
+    }
+    @GameTest(template="wiring_test",timeoutTicks=65)
+    public static void busWireCorner(GameTestHelper h){
+        BlockPos top=new BlockPos(5,3,5),side=top.below().east();
+        int west=Direction.WEST.get3DDataValue();
+        WiringEntity topBus=bus(h,top,FLOOR,null);
+        WiringEntity sideWire=put(h,side,west,DyeColor.RED);
+        put(h,top.west(),FLOOR,DyeColor.RED);
+        source(h,side.north(),10);
+        h.runAfterDelay(10,()->{
+            WirePart p=topBus.part(FLOOR);
+            h.assertTrue(p.power(DyeColor.RED.getId())==10&&p.power(DyeColor.WHITE.getId())==0,"Mixed-size corner did not transmit correct channel");
+            h.assertTrue(power(h,top.west(),FLOOR)==10,"Bus output at mixed corner failed");
+            h.assertTrue(p.outerCorners==(1<<Direction.EAST.get3DDataValue())&&sideWire.part(west).outerCorners==0,"Mixed corner not owned exactly once");
+            var b=WireGeometry.boxes(FLOOR,p).getLast();
+            h.assertTrue(b.getXsize()==2/16.0&&b.getYsize()==4/16.0&&b.getZsize()==3/16.0,"Wrong mixed-size corner dimensions");
+            h.succeed();
+        });
+    }
+
     @GameTest(template="wiring_test",timeoutTicks=65)
     public static void vanillaDustBridge(GameTestHelper h){
         BlockPos start=new BlockPos(2,2,2),end=new BlockPos(7,2,2);

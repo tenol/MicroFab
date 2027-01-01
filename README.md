@@ -120,3 +120,13 @@ Existing saved wires remain white.
 ## 0.5.7 — Saturated powered wires
 
 Powered colored wires increase brightness without mixing in white.
+
+## 0.6.0 — Bundled buses
+
+17 surface-mounted buses (16 jacket colors and universal), each with 16
+independent analogue channels. Wires tap their own color; bundled buses
+connect to matching jackets or universal buses, without attenuation. Buses
+do not interact directly with vanilla redstone. Universal bus: four white
+wires and paper; dye a universal bus to choose its jacket. Dimensions:
+6×4 pixels, muted gray body, central color stripe and no red end contact.
+Wire junction sides no longer display end contacts.
