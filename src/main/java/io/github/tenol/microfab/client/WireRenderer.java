@@ -20,9 +20,11 @@ import net.minecraft.world.phys.AABB;
 public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
     private static final ResourceLocation[][] SPRITES=new ResourceLocation[16][2];
     private static final ResourceLocation[] BUS_SPRITES=new ResourceLocation[17];
+    private static final ResourceLocation[] BARE_SPRITES=new ResourceLocation[2];
     static{
         for(int active=0;active<2;active++){
             String state=active==0?"off":"on";
+            BARE_SPRITES[active]=ResourceLocation.fromNamespaceAndPath("microfab","block/bare_wire_"+state);
             for(DyeColor color:DyeColor.values()){
                 SPRITES[color.getId()][active]=ResourceLocation.fromNamespaceAndPath("microfab","block/"+color.getName()+"_wire_"+state);
                 if(active==0)BUS_SPRITES[color.getId()]=ResourceLocation.fromNamespaceAndPath("microfab","block/"+color.getName()+"_bus_off");
@@ -41,23 +43,23 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
             WirePart part=entity.part(slot);
             if(part==null)continue;
             TextureAtlasSprite sprite=atlas.apply(part.bus()?BUS_SPRITES[part.color()==null?16:part.color().getId()]
-                    :SPRITES[part.color().getId()][part.power()>0?1:0]);
+                    :part.bare()?BARE_SPRITES[part.power()>0?1:0]:SPRITES[part.color().getId()][part.power()>0?1:0]);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
             for(var piece:WireGeometry.pieces(slot,part,entity::part))
-                cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,part.bus(),light,overlay);
+                cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,part.bus(),part.bare(),light,overlay);
         }
     }
     private static void cuboid(VertexConsumer c,PoseStack.Pose p,WireGeometry.Piece piece,TextureAtlasSprite s,
-                               Direction outward,int connections,boolean bus,int light,int overlay){
+                               Direction outward,int connections,boolean bus,boolean bare,int light,int overlay){
         AABB a=piece.box();
         float x=(float)a.minX,y=(float)a.minY,z=(float)a.minZ,X=(float)a.maxX,Y=(float)a.maxY,Z=(float)a.maxZ;
         if(X-x<.0001f||Y-y<.0001f||Z-z<.0001f)return;
-        face(c,p,s,piece,outward,connections,bus,Direction.DOWN,light,overlay,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
-        face(c,p,s,piece,outward,connections,bus,Direction.UP,light,overlay,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
-        face(c,p,s,piece,outward,connections,bus,Direction.NORTH,light,overlay,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
-        face(c,p,s,piece,outward,connections,bus,Direction.SOUTH,light,overlay,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
-        face(c,p,s,piece,outward,connections,bus,Direction.WEST,light,overlay,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
-        face(c,p,s,piece,outward,connections,bus,Direction.EAST,light,overlay,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.DOWN,light,overlay,new float[]{x,y,z, X,y,z, X,y,Z, x,y,Z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.UP,light,overlay,new float[]{x,Y,Z, X,Y,Z, X,Y,z, x,Y,z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.NORTH,light,overlay,new float[]{X,y,z, x,y,z, x,Y,z, X,Y,z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.SOUTH,light,overlay,new float[]{x,y,Z, X,y,Z, X,Y,Z, x,Y,Z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.WEST,light,overlay,new float[]{x,y,z, x,y,Z, x,Y,Z, x,Y,z});
+        face(c,p,s,piece,outward,connections,bus,bare,Direction.EAST,light,overlay,new float[]{X,y,Z, X,y,z, X,Y,z, X,Y,Z});
     }
     private static Direction.Axis otherAxis(Direction.Axis a,Direction.Axis b){
         for(Direction.Axis axis:Direction.Axis.values())if(axis!=a&&axis!=b)return axis;
@@ -84,7 +86,7 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
                 (max(box,axis)-v[3*i+axis.ordinal()])*16:local(v,i,axis,box);
     }
     private static void face(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite sprite,WireGeometry.Piece piece,
-                             Direction outward,int connections,boolean bus,Direction face,int light,int overlay,float[] v){
+                             Direction outward,int connections,boolean bus,boolean bare,Direction face,int light,int overlay,float[] v){
         AABB box=piece.box(); Direction along=piece.direction();
         var normal=face.getAxis(); var mount=outward.getAxis();
         if(along==null&&normal!=mount&&(connections&(1<<face.get3DDataValue()))!=0)return;
@@ -106,7 +108,7 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
             busJunction(c,pose,sprite,box,connections,face,light,overlay,v);
             return;
         }
-        float widthPx=bus?6:3,sideRow=widthPx,endRow=bus?10:5,centerX=bus?8:4;
+        float widthPx=bus?6:bare?2:3,sideRow=widthPx,endRow=bus?10:bare?3:5,centerX=bus?8:4;
         for(int i=0;i<4;i++){
             float u,t;
             if(along==null){

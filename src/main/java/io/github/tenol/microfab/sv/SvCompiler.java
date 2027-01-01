@@ -67,8 +67,6 @@ public final class SvCompiler {
         declareDevices();
         if(!errors.isEmpty())return failed();
         connectOutputs();
-        connectSolidBridges();
-        resolvePassiveBridges();
         for(Net net:allNets)assign(net.name,net.pos,or(net.drivers));
         buildLogic();
         checkCycles();
@@ -131,13 +129,16 @@ public final class SvCompiler {
     }
     private void link(Node a,BlockPos p,int slot){
         WirePart first=part(a.pos,a.slot),second=part(p,slot);
-        if(first.connects(second)&&second.supports(a.channel))union(a,new Node(p,slot,a.channel));
+        if(first.connects(second)){
+            int channel=second.linkedChannel(a.channel);
+            if(second.supports(channel)&&(!first.bus()||channel==a.channel))union(a,new Node(p,slot,channel));
+        }
     }
     private void buildWireNets(){
         List<Node> nodes=new ArrayList<>();
         for(var e:wires.entrySet())for(int slot=0;slot<6;slot++){
             WirePart p=e.getValue()[slot];if(p==null)continue;
-            for(int c=0;c<16;c++)if(p.supports(c)){Node n=new Node(e.getKey(),slot,c);nodes.add(n);parent.put(n,n);}
+            for(int c=0;c<=16;c++)if(p.supports(c)){Node n=new Node(e.getKey(),slot,c);nodes.add(n);parent.put(n,n);}
         }
         for(Node n:nodes){
             Direction mount=Direction.from3DDataValue(n.slot);
@@ -150,15 +151,6 @@ public final class SvCompiler {
                     link(n,n.pos.relative(mount).relative(d),d.getOpposite().get3DDataValue());
             }
         }
-        // Mounted wires supplying the same solid conductor in both directions are passive
-        // connections, not combinational feedback. Only conductors ABOVE the platform count.
-        Map<BlockPos,List<Node>> strong=new HashMap<>();
-        for(Node n:nodes)if(!part(n.pos,n.slot).bus()){
-            BlockPos support=n.pos.relative(Direction.from3DDataValue(n.slot));
-            if(conductor(support,Direction.from3DDataValue(n.slot)))strong.computeIfAbsent(support,k->new ArrayList<>()).add(n);
-        }
-        for(List<Node> list:strong.values())for(int i=0;i<list.size();i++)for(int j=0;j<i;j++)
-            if(list.get(i).channel==list.get(j).channel)union(list.get(i),list.get(j));
         Map<Node,Net> roots=new HashMap<>();
         for(Node n:nodes){
             Net net=roots.computeIfAbsent(root(n),r->{Net v=new Net("n"+allNets.size(),n.pos);allNets.add(v);return v;});
@@ -206,7 +198,7 @@ public final class SvCompiler {
     }
     private Net scalarWire(BlockPos pos,int slot){
         WirePart p=part(pos,slot);
-        return p==null||p.bus()?null:nets.get(new Node(pos,slot,p.color().getId()));
+        return p==null||p.bus()?null:nets.get(new Node(pos,slot,p.channel()));
     }
     private void connectOutputs(){
         for(var e:outputs.entrySet()){
@@ -214,52 +206,19 @@ public final class SvCompiler {
             Net net=scalarWire(next,FLOOR);if(net!=null)net.drivers.add(e.getValue());
         }
     }
-    /** Strong power paths through ordinary full blocks above the platform. */
-    private Set<String> strongSources(BlockPos p,int color){
+    /** Gates can still strongly drive ordinary adjacent blocks; wires never do. */
+    private Set<String> strongSources(BlockPos p){
         Set<String> refs=new LinkedHashSet<>();
         for(Direction d:Direction.values()){
-            BlockPos n=p.relative(d);
-            String output=outputs.get(new Face(n,d.getOpposite()));if(output!=null)refs.add(output);
-            Net net=scalarWire(n,d.getOpposite().get3DDataValue());
-            WirePart part=part(n,d.getOpposite().get3DDataValue());
-            if(net!=null&&(color<0||part.color().getId()==color))refs.add(net.name);
+            String output=outputs.get(new Face(p.relative(d),d.getOpposite()));if(output!=null)refs.add(output);
         }
         return refs;
-    }
-    private void connectSolidBridges(){
-        for(var e:nets.entrySet()){
-            Node n=e.getKey();Net net=e.getValue();if(part(n.pos,n.slot).bus())continue;
-            for(Direction side:Direction.values())if(WirePart.vanillaSide(n.slot,side)){
-                BlockPos p=n.pos.relative(side);
-                if(conductor(p,side))for(String ref:strongSources(p,n.channel))
-                    if(!ref.equals(net.name))net.drivers.add(ref);
-            }
-        }
-    }
-    /** Collapse purely passive conductor dependencies to their external driver sets. */
-    private void resolvePassiveBridges(){
-        Map<String,Net> byName=new HashMap<>();Map<Net,List<Net>> forward=new HashMap<>();
-        for(Net n:allNets)byName.put(n.name,n);
-        for(Net n:allNets){
-            Iterator<String> refs=n.drivers.iterator();
-            while(refs.hasNext()){
-                Net upstream=byName.get(refs.next());
-                if(upstream!=null){forward.computeIfAbsent(upstream,k->new ArrayList<>()).add(n);refs.remove();}
-            }
-        }
-        ArrayDeque<Net> todo=new ArrayDeque<>();Set<Net> queued=new HashSet<>();
-        for(Net n:allNets)if(!n.drivers.isEmpty()){todo.add(n);queued.add(n);}
-        while(!todo.isEmpty()){
-            Net n=todo.removeFirst();queued.remove(n);
-            for(Net other:forward.getOrDefault(n,List.of()))
-                if(other.drivers.addAll(n.drivers)&&queued.add(other))todo.add(other);
-        }
     }
     private Expr input(BlockPos pos,Direction side){
         BlockPos next=pos.relative(side);Set<String> refs=new LinkedHashSet<>();
         Net net=scalarWire(next,FLOOR);if(net!=null)refs.add(net.name);
         String direct=outputs.get(new Face(next,side.getOpposite()));if(direct!=null)refs.add(direct);
-        if(conductor(next,side))refs.addAll(strongSources(next,-1));
+        if(conductor(next,side))refs.addAll(strongSources(next));
         return or(refs);
     }
     private static Expr or(Collection<String> refs){

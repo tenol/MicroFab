@@ -47,7 +47,8 @@ public final class WireGeometry {
             double[] cornerCenter=center.clone(),cornerRadius=radius.clone();
             int a=direction.getAxis().ordinal();
             boolean otherBus=(wire.cornerBuses&(1<<direction.get3DDataValue()))!=0;
-            double otherH=(otherBus?4:2)/16.0,otherW=(otherBus?6:3)/16.0;
+            boolean otherBare=(wire.cornerBare&(1<<direction.get3DDataValue()))!=0;
+            double otherH=(otherBus?4:otherBare?1:2)/16.0,otherW=(otherBus?6:otherBare?2:3)/16.0;
             cornerCenter[a]=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1+otherH/2:-otherH/2;
             cornerRadius[a]=otherH/2;
             for(Direction.Axis axis:Direction.Axis.values())

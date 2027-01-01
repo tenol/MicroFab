@@ -100,7 +100,7 @@ public final class WiringEntity extends BlockEntity {
         ListTag list=new ListTag();
         for(int i=0;i<6;i++)if(parts[i]!=null){
             var p=parts[i];CompoundTag entry=new CompoundTag();
-            entry.putInt("Slot",i);entry.putInt("Color",p.color()==null?-1:p.color().getId());entry.putBoolean("Bus",p.bus());entry.putInt("CornerBuses",p.cornerBuses);if(p.bus())entry.putIntArray("Channels",p.channels());entry.putInt("Connections",p.connections);entry.putInt("OuterCorners",p.outerCorners);entry.putInt("Power",p.power());list.add(entry);
+            entry.putInt("Slot",i);entry.putInt("Color",p.color()==null?-1:p.color().getId());entry.putBoolean("Bus",p.bus());entry.putInt("CornerBuses",p.cornerBuses);entry.putInt("CornerBare",p.cornerBare);if(p.bus())entry.putIntArray("Channels",p.channels());entry.putInt("Connections",p.connections);entry.putInt("OuterCorners",p.outerCorners);entry.putInt("Power",p.power());list.add(entry);
         }
         tag.put("Parts",list);
     }
@@ -112,8 +112,8 @@ public final class WiringEntity extends BlockEntity {
             CompoundTag e=list.getCompound(i);int slot=e.getInt("Slot");
             if(slot<0||slot>=6)continue;
             boolean bus=e.getBoolean("Bus");
-            WirePart p=new WirePart(bus&&e.getInt("Color")==-1?null:DyeColor.byId(e.getInt("Color")),bus);
-            p.connections=e.getInt("Connections")&63;p.outerCorners=e.getInt("OuterCorners")&63;p.cornerBuses=e.getInt("CornerBuses")&63;
+            WirePart p=new WirePart(e.getInt("Color")==-1?null:DyeColor.byId(e.getInt("Color")),bus);
+            p.connections=e.getInt("Connections")&63;p.outerCorners=e.getInt("OuterCorners")&63;p.cornerBuses=e.getInt("CornerBuses")&63;p.cornerBare=e.getInt("CornerBare")&63;
             if(bus){int[] powers=e.getIntArray("Channels");for(int c=0;c<Math.min(powers.length,16);c++)p.setPower(c,powers[c]);}
             else p.setPower(e.getInt("Power"));
             parts[slot]=p;

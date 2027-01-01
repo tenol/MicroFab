@@ -19,9 +19,15 @@ public final class WirePart {
     }
     public DyeColor color(){return color;}
     public boolean bus(){return bus;}
-    public boolean supports(int channel){return bus||color.getId()==channel;}
+    public boolean bare(){return !bus&&color==null;}
+    /** A bare conductor is a single uncolored channel, separate from the 16 bus channels. */
+    public int channel(){return bare()?16:color==null?0:color.getId();}
+    public boolean supports(int channel){return bus?channel>=0&&channel<16:channel()==channel;}
+    /** Map a connected segment's channel to this segment's channel. */
+    public int linkedChannel(int from){return bus?from:channel();}
     public boolean connects(WirePart other){
         if(other==null)return false;
+        if(bare()||other.bare())return !bus&&!other.bus;
         if(bus!=other.bus)return true; // a colored wire is a tap of exactly its own signal
         return color==other.color||(bus&&(color==null||other.color==null));
     }
@@ -29,11 +35,12 @@ public final class WirePart {
     public int outerCorners;
     /** Owned external bends whose other arm is a bus. */
     public int cornerBuses;
+    public int cornerBare;
     public int power(){
         int max=0;for(int value:power)max=Math.max(max,value);return max;
     }
     public int power(int channel){return supports(channel)?power[bus?channel:0]:0;}
-    public boolean setPower(int level){return setPower(bus?0:color.getId(),level);}
+    public boolean setPower(int level){return setPower(bus?0:channel(),level);}
     public boolean setPower(int channel,int level){
         if(!supports(channel))return false;
         int i=bus?channel:0,next=Math.max(0,Math.min(15,level));
@@ -42,8 +49,8 @@ public final class WirePart {
     }
     public int[] channels(){return power.clone();}
     public ItemStack stack(){return new ItemStack(bus?WireRegistry.bus(color):WireRegistry.item(color));}
-    public double width(){return (bus?6:3)/16.0;}
-    public double thickness(){return (bus?4:2)/16.0;}
+    public double width(){return (bus?6:bare()?2:3)/16.0;}
+    public double thickness(){return (bus?4:bare()?1:2)/16.0;}
     /** Logic slabs have terminals on their floor plane, not on wall/ceiling wires. */
     public static boolean canContact(int slot,Direction side,BlockState target){
         if(!vanillaSide(slot,side))return false;

@@ -38,12 +38,13 @@ public final class WireRegistry {
             ITEMS.register("universal_bus",()->new WireItem(new Item.Properties(),null,true));
     public static WireItem bus(DyeColor color){return color==null?UNIVERSAL_BUS.get():BUSES.get(color).get();}
     public static final DeferredItem<WireItem> WHITE_WIRE=WIRES.get(DyeColor.WHITE);
-    public static WireItem item(DyeColor color){return WIRES.get(color).get();}
+    public static final DeferredItem<WireItem> BARE_WIRE=ITEMS.register("bare_wire",()->new WireItem(new Item.Properties(),null,false));
+    public static WireItem item(DyeColor color){return color==null?BARE_WIRE.get():WIRES.get(color).get();}
     private WireRegistry() {}
     public static void register(IEventBus bus) {
         BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus);
         NeoForge.EVENT_BUS.addListener(WireNetwork::tick);
     }
     public static void creative(CreativeModeTab.Output output) { for(DyeColor color:DyeColor.values())output.accept(item(color));
-        output.accept(UNIVERSAL_BUS.get());for(DyeColor color:DyeColor.values())output.accept(bus(color)); }
+        output.accept(BARE_WIRE.get());output.accept(UNIVERSAL_BUS.get());for(DyeColor color:DyeColor.values())output.accept(bus(color)); }
 }

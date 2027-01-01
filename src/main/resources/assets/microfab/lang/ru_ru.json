@@ -120,5 +120,6 @@
   "gui.microfab.sv.error.port": "[%s] Конфликт I/O с [%s].",
   "gui.microfab.sv.error.pair": "[%s] Не найдена вторая половина DFF-RS [%s].",
   "gui.microfab.sv.error.cycle": "[%s] Комбинационный цикл: %s",
-  "gui.microfab.sv.error.size": "[%s] Код превышает лимит %s символов."
+  "gui.microfab.sv.error.size": "[%s] Код превышает лимит %s символов.",
+  "item.microfab.bare_wire": "Оголённый провод"
 }

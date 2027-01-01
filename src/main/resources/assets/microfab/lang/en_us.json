@@ -120,5 +120,6 @@
   "gui.microfab.sv.error.port": "[%s] I/O conflict with [%s].",
   "gui.microfab.sv.error.pair": "[%s] Missing DFF-RS half [%s].",
   "gui.microfab.sv.error.cycle": "[%s] Combinational cycle: %s",
-  "gui.microfab.sv.error.size": "[%s] Source exceeds %s character limit."
+  "gui.microfab.sv.error.size": "[%s] Source exceeds %s character limit.",
+  "item.microfab.bare_wire": "Bare Wire"
 }

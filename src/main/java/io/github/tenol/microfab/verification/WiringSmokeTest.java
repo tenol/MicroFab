@@ -296,4 +296,33 @@ public class WiringSmokeTest {
         });
     }
 
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void directContactAndBareWire(GameTestHelper h){
+        BlockPos wall=new BlockPos(7,2,3),left=wall.west(),right=wall.east();
+        int east=Direction.EAST.get3DDataValue(),west=Direction.WEST.get3DDataValue();
+        var a=put(h,left,east);var b=put(h,right,west);
+        BlockPos first=new BlockPos(3,2,6),middle=first.east(),last=middle.east();
+        var white=put(h,first,FLOOR,DyeColor.WHITE);
+        var bare=put(h,middle,FLOOR,null);var red=put(h,last,FLOOR,DyeColor.RED);
+        BlockPos bp=middle.south();h.setBlock(bp.below(),Blocks.STONE);h.setBlock(bp,WireRegistry.BLOCK.get());
+        WiringEntity bus=h.getBlockEntity(bp);h.assertTrue(bus.add(FLOOR,null,true),"Bus placement");
+        var part=bare.part(FLOOR);
+        h.assertTrue(part.bare()&&part.width()==2/16.0&&part.thickness()==1/16.0,"Wrong bare dimensions");
+        source(h,left.north(),11);source(h,first.west(),9);
+        h.runAfterDelay(6,()->{
+            h.assertTrue(a.part(east).power()==11&&b.part(west).power()==0,"Signal transmitted through wall");
+            var abs=h.absolutePos(left);
+            h.assertTrue(h.getLevel().getBlockState(abs).getDirectSignal(h.getLevel(),abs,Direction.WEST)==0,"Wire strongly powered support");
+            h.assertTrue(white.part(FLOOR).power()==9&&part.power()==9&&red.part(FLOOR).power()==9,"Bare wire did not join colors");
+            h.assertTrue(bus.part(FLOOR).power()==0,"Bare wire joined bus directly");
+            h.assertTrue(part.stack().is(WireRegistry.BARE_WIRE.get()),"Wrong bare wire item");
+            h.setBlock(first.west(),Blocks.AIR);h.setBlock(left.north(),Blocks.AIR);
+            source(h,wall.north(),12);
+        });
+        h.runAfterDelay(9,()->{
+            h.assertTrue(part.power()==0&&red.part(FLOOR).power()==0,"Bare wire latched");
+            h.assertTrue(a.part(east).power()==0&&b.part(west).power()==0,"Wire received through solid block");
+            h.succeed();
+        });
+    }
 }

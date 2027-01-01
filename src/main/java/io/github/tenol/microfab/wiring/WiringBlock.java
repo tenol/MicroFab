@@ -36,18 +36,18 @@ public final class WiringBlock extends BaseEntityBlock {
     }
     @Override protected boolean isSignalSource(BlockState state){return true;}
     @Override protected int getSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){
-        return emitted(level,pos,direction.getOpposite(),false);
+        return emitted(level,pos,direction.getOpposite());
     }
     @Override protected int getDirectSignal(BlockState state,BlockGetter level,BlockPos pos,Direction direction){
-        return emitted(level,pos,direction.getOpposite(),true);
+        // Weak, direct-neighbor output only: never strongly energize a support block.
+        return 0;
     }
-    private int emitted(BlockGetter level,BlockPos pos,Direction side,boolean strong){
+    private int emitted(BlockGetter level,BlockPos pos,Direction side){
         if(WireNetwork.readingInputs()||!(level.getBlockEntity(pos) instanceof WiringEntity e))return 0;
         int max=0;
         for(int i=0;i<6;i++){
             WirePart p=e.part(i);
             if(p==null||p.bus()||!WirePart.canContact(i,side,level.getBlockState(pos.relative(side))))continue;
-            if(strong&&Direction.from3DDataValue(i)!=side)continue;
             max=Math.max(max,p.power());
         }
         return max;

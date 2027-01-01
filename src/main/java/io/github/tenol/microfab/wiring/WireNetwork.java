@@ -106,7 +106,7 @@ public final class WireNetwork {
                         }
                     }
                 }
-                // Traverse actual vanilla dust/conductor bridges backwards to the originating
+                // Traverse actual vanilla dust bridges backwards to the originating
                 // cable components. Dust contributes its vanilla attenuation, cable edges zero.
                 for(int index=0;index<components.size();index++){
                     Component comp=components.get(index);Scan scan=new Scan();
@@ -192,7 +192,7 @@ public final class WireNetwork {
             if(e!=null){
                 WirePart p=e.part(0);
                 if(p!=null){
-                    int channel=p.bus()?IoBlock.channel(s,in)-1:p.color().getId();
+                    int channel=p.bus()?IoBlock.channel(s,in)-1:p.channel();
                     if(channel>=0&&IoBlock.accepts(s,in,p,channel))scan.add(new Part(neighbor,0,channel),0);
                 }
             }else if(IoBlock.scalar(s,in))scan.merge(external(neighbor,in,true,null),0);
@@ -200,7 +200,7 @@ public final class WireNetwork {
         }
         void start(Part physical,WirePart p){
             if(p.bus()){for(int c=0;c<16;c++)component(physical.channel(c));}
-            else component(physical.channel(p.color().getId()));
+            else component(physical.channel(p.channel()));
         }
         Component component(Part first){
             Component known=byNode.get(first);if(known!=null)return known;
@@ -211,8 +211,12 @@ public final class WireNetwork {
                 if(p==null)continue;
                 for(Link link:links.computeIfAbsent(n.physical(),this::findLinks)){
                     WirePart other=wire(link.target);
-                    if(other==null||!other.supports(n.channel))continue;
-                    Part next=link.target.channel(n.channel);
+                    if(other==null)continue;
+                    int channel=other.linkedChannel(n.channel);
+                    if(!other.supports(channel)||other.bus()&&channel!=n.channel)continue;
+                    // Bus-to-insulated taps are channel-specific even though their shapes connect.
+                    if(p.bus()&&!other.bus()&&channel!=n.channel)continue;
+                    Part next=link.target.channel(channel);
                     if(byNode.putIfAbsent(next,comp)==null)comp.nodes.add(next);
                 }
             }
@@ -227,7 +231,7 @@ public final class WireNetwork {
             BlockPos pos=ref.pos;int slot=ref.slot;WirePart p=wire(ref);
             if(p==null)return list;
             Direction mount=Direction.from3DDataValue(slot);
-            int corners=0,cornerBuses=0;
+            int corners=0,cornerBuses=0,cornerBare=0;
             for(Direction d:Direction.values()){
                 if(d.getAxis()==mount.getAxis())continue;
                 add(list,ref,new Part(pos,d.get3DDataValue()),d);
@@ -242,6 +246,7 @@ public final class WireNetwork {
                         if(slot<around.slot){
                             corners|=1<<d.get3DDataValue();
                             if(wire(around).bus())cornerBuses|=1<<d.get3DDataValue();
+                            if(wire(around).bare())cornerBare|=1<<d.get3DDataValue();
                         }
                     }
                 }
@@ -255,7 +260,7 @@ public final class WireNetwork {
                 BlockState state=level.getBlockState(other);
                 if(!WirePart.canContact(slot,d,state))continue;
                 if(state.getBlock() instanceof IoBlock){
-                    int channel=p.bus()?IoBlock.channel(state,d.getOpposite())-1:p.color().getId();
+                    int channel=p.bus()?IoBlock.channel(state,d.getOpposite())-1:p.channel();
                     if(channel>=0&&IoBlock.accepts(state,d.getOpposite(),p,channel))mask|=1<<d.get3DDataValue();
                     continue;
                 }
@@ -264,21 +269,19 @@ public final class WireNetwork {
                         || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
                     mask|=1<<d.get3DDataValue();
             }
-            if(p.connections!=mask||p.outerCorners!=corners||p.cornerBuses!=cornerBuses){
-                p.connections=mask;p.outerCorners=corners;p.cornerBuses=cornerBuses;updated.add(pos);
+            if(p.connections!=mask||p.outerCorners!=corners||p.cornerBuses!=cornerBuses||p.cornerBare!=cornerBare){
+                p.connections=mask;p.outerCorners=corners;p.cornerBuses=cornerBuses;p.cornerBare=cornerBare;updated.add(pos);
             }
             return list;
         }
-        // A wire can only enter another circuit through actual vanilla dust or a solid
-        // strongly powered block.
-        void wireInputs(Scan scan,BlockPos pos,Direction side,boolean strong,DyeColor color){
+        // Vanilla dust can sample directly adjacent wire parts, never via solid blocks.
+        void wireInputs(Scan scan,BlockPos pos,Direction side){
             WiringEntity entity=entity(pos);
             if(entity==null)return;
             for(int i=0;i<6;i++){
                 WirePart p=entity.part(i);
-                if(p==null||p.bus()||!WirePart.vanillaSide(i,side)||(color!=null&&p.color()!=color))continue;
-                if(strong&&Direction.from3DDataValue(i)!=side)continue;
-                scan.add(new Part(pos,i,p.color().getId()),0);
+                if(p==null||p.bus()||!WirePart.vanillaSide(i,side))continue;
+                scan.add(new Part(pos,i,p.channel()),0);
             }
         }
         Scan external(BlockPos pos,Direction from,boolean allowDust,DyeColor color){
@@ -294,20 +297,9 @@ public final class WireNetwork {
                 if(allowDust&&dustEmits(s,from))scan.merge(dustPower(pos),0);
                 return scan;
             }
+            // Sample only the adjacent block's own signal. A passive support block
+            // cannot relay a remote wire, gate or vanilla source to this wire.
             int max=s.getSignal(level,pos,from);
-            if(s.shouldCheckWeakPower(level,pos,from)){
-                for(Direction d:Direction.values()){
-                    BlockPos neighbor=pos.relative(d);
-                    if(!level.hasChunkAt(neighbor))continue;
-                    if(entity(neighbor)!=null){wireInputs(scan,neighbor,d.getOpposite(),true,color);continue;}
-                    BlockState source=level.getBlockState(neighbor);
-                    if(source.is(Blocks.REDSTONE_WIRE)){
-                        if(allowDust&&dustEmits(source,d))scan.merge(dustPower(neighbor),0);
-                    }else if(source.getBlock() instanceof IoBlock){
-                        scan.merge(external(neighbor,d,false,null),0);
-                    }else max=Math.max(max,source.getDirectSignal(level,neighbor,d));
-                }
-            }
             scan.direct=Math.max(scan.direct,Math.min(15,Math.max(0,max)));
             return scan;
         }
@@ -327,7 +319,7 @@ public final class WireNetwork {
                 for(Direction d:Direction.values()){
                     BlockPos neighbor=pos.relative(d);
                     Scan scan=external(neighbor,d,false,null);
-                    wireInputs(scan,neighbor,d.getOpposite(),false,null);
+                    wireInputs(scan,neighbor,d.getOpposite());
                     result.merge(scan,node.distance);
                 }
                 for(Direction d:Direction.Plane.HORIZONTAL){

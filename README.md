@@ -203,3 +203,7 @@ Full polished-andesite I/O blocks with centered IN/OUT labels and directional ar
 ## 0.10.0 — SystemVerilog generator
 
 Compiles a connected platform footprint above its surface into a flat module main. Each cable channel is a net; multiple drivers are ORed. Checks I/O conflicts, incomplete DFF-RS, unsupported redstone and combinational cycles. Source sheets store only HDL and a custom name in item components.
+
+## 0.10.1 — Direct-contact wiring and bare wire
+
+Wires no longer transmit through passive support blocks. Bare wire is a 2-by-1 uncolored conductor joining insulated wire colors but not directly tapping buses.
