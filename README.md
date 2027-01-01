@@ -103,3 +103,8 @@ Wire atlas files `white_wire_off.png` and `white_wire_on.png` are 16×16.
 Top: x=0–15, y=0–2; side: x=0–15, y=3–4; end: x=0–2, y=5–6;
 junction: x=4–6, y=5–7. Arms and exterior bends use cropped 1:1 UVs;
 the item uses the off atlas. Any nonzero signal selects the on atlas.
+
+## 0.5.5 — Continuous straight wire UVs
+
+Straight and terminal wire pads use the longitudinal strip instead of the
+junction texture, preserving the stripe across each block.

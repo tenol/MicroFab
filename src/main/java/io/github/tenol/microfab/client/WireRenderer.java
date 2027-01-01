@@ -78,6 +78,17 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
         if(along==null&&normal!=mount&&(connections&(1<<face.get3DDataValue()))!=0)return;
         if(along!=null&&face==along.getOpposite())return; // central pad or preceding arm
         if(piece.corner()&&face==outward.getOpposite())return; // second arm
+        // A central pad on a straight wire is part of the same strip.
+        // Use the junction texture only when the wire changes axis or branches.
+        if(along==null){
+            Direction straight=null;
+            for(Direction d:Direction.values()){
+                if(d.getAxis()==mount||(connections&(1<<d.get3DDataValue()))==0)continue;
+                if(straight!=null&&straight.getAxis()!=d.getAxis()){straight=null;break;}
+                straight=d;
+            }
+            along=straight;
+        }
         for(int i=0;i<4;i++){
             float u,t;
             if(along==null){
