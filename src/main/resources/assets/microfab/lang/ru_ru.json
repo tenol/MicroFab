@@ -103,5 +103,22 @@
   "gui.microfab.io.side": "Сторона: %s",
   "gui.microfab.io.channel": "Канал шины",
   "gui.microfab.io.channel.disabled": "Одиночный порт",
-  "gui.microfab.io.conflict": "Конфликт портов на стороне"
+  "gui.microfab.io.conflict": "Конфликт портов на стороне",
+  "block.microfab.sv_generator": "Генератор SV",
+  "item.microfab.sv_sheet": "Лист SystemVerilog",
+  "gui.microfab.sv.title": "Генератор SV",
+  "gui.microfab.sv.name": "Название проекта",
+  "gui.microfab.sv.compile": "Компилировать",
+  "gui.microfab.sv.results": "Результат / ошибки",
+  "gui.microfab.sv.wait": "Подожди перед повторной компиляцией.",
+  "gui.microfab.sv.invalid_name": "Введи название (до 64 символов).",
+  "gui.microfab.sv.inventory_full": "В инвентаре нет свободного места.",
+  "gui.microfab.sv.success": "Создан лист: %s",
+  "gui.microfab.sv.error.platform": "[%s] Нет платформы под генератором.",
+  "gui.microfab.sv.error.wire": "[%s] Повреждённый блок провода.",
+  "gui.microfab.sv.error.unsupported": "[%s] Неподдерживаемый элемент: %s",
+  "gui.microfab.sv.error.port": "[%s] Конфликт I/O с [%s].",
+  "gui.microfab.sv.error.pair": "[%s] Не найдена вторая половина DFF-RS [%s].",
+  "gui.microfab.sv.error.cycle": "[%s] Комбинационный цикл: %s",
+  "gui.microfab.sv.error.size": "[%s] Код превышает лимит %s символов."
 }

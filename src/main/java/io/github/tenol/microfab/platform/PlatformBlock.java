@@ -94,6 +94,13 @@ public final class PlatformBlock extends Block {
     }
     @Override protected void onRemove(BlockState state,Level level,BlockPos pos,BlockState replacement,boolean moving){
         if(!replacement.is(this)&&level instanceof ServerLevel server){
+            // The column no longer belongs to a platform, even if the generator is far above.
+            BlockPos.MutableBlockPos scan=new BlockPos.MutableBlockPos();
+            for(int y=pos.getY()+1;y<server.getMaxBuildHeight();y++){
+                scan.set(pos.getX(),y,pos.getZ());
+                if(server.getBlockState(scan).is(MicroFab.SV_GENERATOR.get())
+                        &&io.github.tenol.microfab.sv.SvCompiler.platformBelow(server,scan)==null)server.destroyBlock(scan.immutable(),true);
+            }
             refresh(server,pos);
             if(!containsPlatform(server.getChunkAt(pos)))force(server,new ChunkPos(pos),false);
         }

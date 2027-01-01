@@ -103,5 +103,22 @@
   "gui.microfab.io.side": "Side: %s",
   "gui.microfab.io.channel": "Bus channel",
   "gui.microfab.io.channel.disabled": "Single port",
-  "gui.microfab.io.conflict": "Conflicting ports on this side"
+  "gui.microfab.io.conflict": "Conflicting ports on this side",
+  "block.microfab.sv_generator": "SV Generator",
+  "item.microfab.sv_sheet": "SystemVerilog Sheet",
+  "gui.microfab.sv.title": "SV Generator",
+  "gui.microfab.sv.name": "Project name",
+  "gui.microfab.sv.compile": "Compile",
+  "gui.microfab.sv.results": "Result / errors",
+  "gui.microfab.sv.wait": "Wait before compiling again.",
+  "gui.microfab.sv.invalid_name": "Enter a name (up to 64 characters).",
+  "gui.microfab.sv.inventory_full": "Your inventory is full.",
+  "gui.microfab.sv.success": "Created sheet: %s",
+  "gui.microfab.sv.error.platform": "[%s] No platform below generator.",
+  "gui.microfab.sv.error.wire": "[%s] Invalid wiring block.",
+  "gui.microfab.sv.error.unsupported": "[%s] Unsupported component: %s",
+  "gui.microfab.sv.error.port": "[%s] I/O conflict with [%s].",
+  "gui.microfab.sv.error.pair": "[%s] Missing DFF-RS half [%s].",
+  "gui.microfab.sv.error.cycle": "[%s] Combinational cycle: %s",
+  "gui.microfab.sv.error.size": "[%s] Source exceeds %s character limit."
 }

@@ -40,6 +40,7 @@ public final class MicroFabClient {
         event.register(MicroFab.REACTOR_MENU.get(), ReactorScreen::new);
         event.register(MicroFab.CRYSTAL_MENU.get(), CrystalScreen::new);
         event.register(MicroFab.IO_MENU.get(), io.github.tenol.microfab.client.IoScreen::new);
+        event.register(MicroFab.SV_MENU.get(), io.github.tenol.microfab.client.GeneratorScreen::new);
     }
 
     @SubscribeEvent

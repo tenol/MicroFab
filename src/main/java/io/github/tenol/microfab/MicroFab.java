@@ -5,6 +5,8 @@ import io.github.tenol.microfab.logic.GateRegistry;
 import io.github.tenol.microfab.platform.PlatformBlock;
 import io.github.tenol.microfab.port.IoBlock;
 import io.github.tenol.microfab.port.IoMenu;
+import io.github.tenol.microfab.sv.*;
+import net.minecraft.core.component.DataComponentType;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
@@ -56,6 +58,15 @@ public final class MicroFab {
 
     public static final DeferredHolder<MenuType<?>, MenuType<CrystalMenu>> CRYSTAL_MENU =
             MENUS.register("czochralski", () -> new MenuType<>(CrystalMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    private static final DeferredRegister<DataComponentType<?>> COMPONENTS=DeferredRegister.create(Registries.DATA_COMPONENT_TYPE,MOD_ID);
+    public static final DeferredHolder<DataComponentType<?>,DataComponentType<SvSource>> SV_SOURCE=
+            COMPONENTS.register("sv_source",()->DataComponentType.<SvSource>builder().persistent(SvSource.CODEC).networkSynchronized(SvSource.STREAM).build());
+    public static final DeferredItem<Item> SV_SHEET=ITEMS.register("sv_sheet",()->new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<MenuType<?>,MenuType<GeneratorMenu>> SV_MENU=
+            MENUS.register("sv_generator",()->new MenuType<>(GeneratorMenu::new,FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredBlock<GeneratorBlock> SV_GENERATOR=BLOCKS.registerBlock("sv_generator",GeneratorBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<?> SV_GENERATOR_ITEM=ITEMS.registerSimpleBlockItem(SV_GENERATOR);
     public static final DeferredHolder<MenuType<?>,MenuType<IoMenu>> IO_MENU =
             MENUS.register("io",()->new MenuType<>(IoMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredBlock<IoBlock> IO = BLOCKS.registerBlock("io_port",IoBlock::new,
@@ -135,6 +146,10 @@ public final class MicroFab {
                         GateRegistry.creative(output);
                         output.accept(PLATFORM_ITEM.get());
                         output.accept(IO_ITEM.get());
+                        output.accept(SV_GENERATOR_ITEM.get());
+                        ItemStack emptySheet=new ItemStack(SV_SHEET.get());
+                        emptySheet.set(SV_SOURCE.get(),new SvSource("module main();\nendmodule\n"));
+                        output.accept(emptySheet);
                     }).build());
 
     private static BaseFlowingFluid.Properties reagentProperties() {
@@ -152,6 +167,8 @@ public final class MicroFab {
         FLUID_TYPES.register(modBus);
         FLUIDS.register(modBus);
         MENUS.register(modBus);
+        COMPONENTS.register(modBus);
+        modBus.addListener(SvPackets::register);
         TABS.register(modBus);
         modBus.addListener((RegisterTicketControllersEvent event)->event.register(PlatformBlock.TICKETS));
         modBus.addListener(this::setup);

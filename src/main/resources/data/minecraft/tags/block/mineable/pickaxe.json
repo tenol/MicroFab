@@ -23,6 +23,7 @@
     "microfab:dff_r_gate",
     "microfab:dff_rs_gate",
     "microfab:platform_block",
-    "microfab:io_port"
+    "microfab:io_port",
+    "microfab:sv_generator"
   ]
 }

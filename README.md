@@ -199,3 +199,7 @@ One port per block, oriented external face; IN/OUT, scalar or selected bus chann
 ## 0.9.3 — I/O block appearance
 
 Full polished-andesite I/O blocks with centered IN/OUT labels and directional arrows.
+
+## 0.10.0 — SystemVerilog generator
+
+Compiles a connected platform footprint above its surface into a flat module main. Each cable channel is a net; multiple drivers are ORed. Checks I/O conflicts, incomplete DFF-RS, unsupported redstone and combinational cycles. Source sheets store only HDL and a custom name in item components.
