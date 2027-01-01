@@ -187,3 +187,7 @@ Fixed DFF-RS inventory UVs and restricted logic slab terminals to floor-mounted 
 ## 0.9.0 — Circuit platform
 
 Platform blocks form a continuous outlined area, allow one block per world column and keep their chunks ticking using persistent NeoForge tickets.
+
+## 0.9.1 — Bus appearance
+
+Bus textures no longer change with channel power.

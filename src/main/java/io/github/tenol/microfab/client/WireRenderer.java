@@ -19,15 +19,15 @@ import net.minecraft.world.phys.AABB;
 
 public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
     private static final ResourceLocation[][] SPRITES=new ResourceLocation[16][2];
-    private static final ResourceLocation[][] BUS_SPRITES=new ResourceLocation[17][2];
+    private static final ResourceLocation[] BUS_SPRITES=new ResourceLocation[17];
     static{
         for(int active=0;active<2;active++){
             String state=active==0?"off":"on";
             for(DyeColor color:DyeColor.values()){
                 SPRITES[color.getId()][active]=ResourceLocation.fromNamespaceAndPath("microfab","block/"+color.getName()+"_wire_"+state);
-                BUS_SPRITES[color.getId()][active]=ResourceLocation.fromNamespaceAndPath("microfab","block/"+color.getName()+"_bus_"+state);
+                if(active==0)BUS_SPRITES[color.getId()]=ResourceLocation.fromNamespaceAndPath("microfab","block/"+color.getName()+"_bus_off");
             }
-            BUS_SPRITES[16][active]=ResourceLocation.fromNamespaceAndPath("microfab","block/universal_bus_"+state);
+            if(active==0)BUS_SPRITES[16]=ResourceLocation.fromNamespaceAndPath("microfab","block/universal_bus_off");
         }
     }
     public WireRenderer(BlockEntityRendererProvider.Context context){}
@@ -40,7 +40,8 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
         for(int slot=0;slot<6;slot++){
             WirePart part=entity.part(slot);
             if(part==null)continue;
-            TextureAtlasSprite sprite=atlas.apply((part.bus()?BUS_SPRITES:SPRITES)[part.color()==null?16:part.color().getId()][part.power()>0?1:0]);
+            TextureAtlasSprite sprite=atlas.apply(part.bus()?BUS_SPRITES[part.color()==null?16:part.color().getId()]
+                    :SPRITES[part.color().getId()][part.power()>0?1:0]);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
             for(var piece:WireGeometry.pieces(slot,part,entity::part))
                 cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,part.bus(),light,overlay);
