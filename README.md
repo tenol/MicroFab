@@ -156,3 +156,7 @@ of propagation delay. Recipes, loot and creative entries for all gates.
 Gates sample settled inputs together and publish their results exactly one game
 tick later (50 ms at 20 TPS). Wires and all bus channels settle together in that
 tick; distance, wire/bus transitions and direct gate connections add no extra ticks.
+
+## 0.7.2 — Gate symbols
+
+Precisely centered, symmetric 64×64 schematic artwork with consistent strokes and aligned ports.
