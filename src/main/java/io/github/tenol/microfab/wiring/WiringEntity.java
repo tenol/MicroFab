@@ -58,13 +58,13 @@ public final class WiringEntity extends BlockEntity {
     public VoxelShape outline(){
         VoxelShape s=Shapes.empty();
         for(int i=0;i<6;i++)if(parts[i]!=null)
-            for(var a:WireGeometry.boxes(i,parts[i]))s=Shapes.or(s,Shapes.create(a));
+            for(var a:WireGeometry.boxes(i,parts[i],this::part))s=Shapes.or(s,Shapes.create(a));
         return s.isEmpty()?Shapes.box(.4,.4,.4,.6,.6,.6):s;
     }
     public int pick(Vec3 point){
         Vec3 v=point.subtract(worldPosition.getX(),worldPosition.getY(),worldPosition.getZ());
         int best=-1; double distance=Double.MAX_VALUE;
-        for(int i=0;i<6;i++)if(parts[i]!=null)for(var a:WireGeometry.boxes(i,parts[i])){
+        for(int i=0;i<6;i++)if(parts[i]!=null)for(var a:WireGeometry.boxes(i,parts[i],this::part)){
             double dx=Math.max(a.minX-v.x,Math.max(0,v.x-a.maxX));
             double dy=Math.max(a.minY-v.y,Math.max(0,v.y-a.maxY));
             double dz=Math.max(a.minZ-v.z,Math.max(0,v.z-a.maxZ));

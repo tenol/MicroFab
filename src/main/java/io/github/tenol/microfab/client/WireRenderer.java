@@ -42,7 +42,7 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
             if(part==null)continue;
             TextureAtlasSprite sprite=atlas.apply((part.bus()?BUS_SPRITES:SPRITES)[part.color()==null?16:part.color().getId()][part.power()>0?1:0]);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
-            for(var piece:WireGeometry.pieces(slot,part))
+            for(var piece:WireGeometry.pieces(slot,part,entity::part))
                 cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,part.bus(),light,overlay);
         }
     }
@@ -88,6 +88,7 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
         var normal=face.getAxis(); var mount=outward.getAxis();
         if(along==null&&normal!=mount&&(connections&(1<<face.get3DDataValue()))!=0)return;
         if(along!=null&&face==along.getOpposite())return; // central pad or preceding arm
+        if(piece.innerTrimmed()&&face==along)return; // interface hidden by the owning corner arm
         if(piece.corner()&&face==outward.getOpposite())return; // second arm
         // A central pad on a straight wire is part of the same strip.
         // Use the junction texture only when the wire changes axis or branches.

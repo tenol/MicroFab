@@ -138,3 +138,7 @@ Bus junction markings show only connected directions, not an unconditional cross
 ## 0.6.2 — Neutral universal bus
 
 Universal bus top is solid gray with no stripe; occupied channels lighten it.
+
+## 0.6.3 — Inner corner geometry
+
+Perpendicular connected arms meet without overlapping volumes or duplicate junction faces.

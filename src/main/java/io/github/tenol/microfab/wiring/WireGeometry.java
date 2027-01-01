@@ -4,15 +4,20 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 
 public final class WireGeometry {
     private WireGeometry() {}
     /** The orientation of each cuboid is shared by the outline and texture renderer. */
-    public record Piece(AABB box,Direction direction,boolean corner){}
+    public record Piece(AABB box,Direction direction,boolean corner,boolean innerTrimmed){}
     public static List<AABB> boxes(int slot,WirePart wire) {
         return pieces(slot,wire).stream().map(Piece::box).toList();
     }
-    public static List<Piece> pieces(int slot,WirePart wire) {
+    public static List<AABB> boxes(int slot,WirePart wire,IntFunction<WirePart> neighbors) {
+        return pieces(slot,wire,neighbors).stream().map(Piece::box).toList();
+    }
+    public static List<Piece> pieces(int slot,WirePart wire) {return pieces(slot,wire,i->null);}
+    public static List<Piece> pieces(int slot,WirePart wire,IntFunction<WirePart> neighbors) {
         double w=wire.width(),h=wire.thickness();
         double[] center={.5,.5,.5},radius={w/2,w/2,w/2};
         Direction mount=Direction.from3DDataValue(slot);
@@ -22,10 +27,18 @@ public final class WireGeometry {
             radius[a]=h/2;
         }
         List<Piece> result=new ArrayList<>(9);
-        result.add(new Piece(box(center,radius,null,0),null,false));
+        result.add(new Piece(box(center,radius,null,0),null,false,false));
         for(Direction direction:Direction.values()) if((wire.connections&(1<<direction.get3DDataValue()))!=0) {
-            double end=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE?1:0;
-            result.add(new Piece(box(center,radius,direction,end),direction,false));
+            boolean positive=direction.getAxisDirection()==Direction.AxisDirection.POSITIVE;
+            double end=positive?1:0;
+            int adjacentSlot=direction.get3DDataValue();
+            WirePart other=neighbors.apply(adjacentSlot);
+            // At an inner bend both arms would otherwise occupy the same volume.
+            // The wider arm owns the bend; on equal sizes, the lower slot owns it.
+            boolean trimmed=wire.connects(other)&&(other.connections&(1<<slot))!=0
+                    &&(other.width()>w||(other.width()==w&&adjacentSlot<slot));
+            if(trimmed)end=positive?1-other.thickness():other.thickness();
+            result.add(new Piece(box(center,radius,direction,end),direction,false,trimmed));
         }
         // An external bend occupies the square between the two perpendicular
         // arms. Extend only the owner into the intervening cell by one thickness.
@@ -39,7 +52,7 @@ public final class WireGeometry {
             cornerRadius[a]=otherH/2;
             for(Direction.Axis axis:Direction.Axis.values())
                 if(axis!=direction.getAxis()&&axis!=mount.getAxis())cornerRadius[axis.ordinal()]=Math.min(w,otherW)/2;
-            result.add(new Piece(box(cornerCenter,cornerRadius,null,0),direction,true));
+            result.add(new Piece(box(cornerCenter,cornerRadius,null,0),direction,true,false));
         }
         return result;
     }

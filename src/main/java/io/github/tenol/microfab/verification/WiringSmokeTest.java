@@ -98,6 +98,29 @@ public class WiringSmokeTest {
         });
     }
     @GameTest(template="wiring_test",timeoutTicks=65)
+    public static void innerCornerGeometry(GameTestHelper h){
+        for(Direction a:Direction.values())for(Direction b:Direction.values()){
+            if(a.getAxis()==b.getAxis())continue;
+            for(boolean firstBus:new boolean[]{false,true})for(boolean secondBus:new boolean[]{false,true}){
+                WirePart[] parts=new WirePart[6];
+                int x=a.get3DDataValue(),y=b.get3DDataValue();
+                parts[x]=new WirePart(DyeColor.WHITE,firstBus);
+                parts[y]=new WirePart(DyeColor.WHITE,secondBus);
+                parts[x].connections=1<<y;parts[y].connections=1<<x;
+                var first=WireGeometry.pieces(x,parts[x],j->parts[j]).getLast();
+                var second=WireGeometry.pieces(y,parts[y],j->parts[j]).getLast();
+                h.assertTrue(first.innerTrimmed()!=second.innerTrimmed(),"Inner bend needs exactly one owner");
+                h.assertTrue(!first.box().intersects(second.box()),"Inner bend arms overlap");
+                var f=first.box();var g=second.box();
+                double dx=Math.max(f.minX-g.maxX,g.minX-f.maxX);
+                double dy=Math.max(f.minY-g.maxY,g.minY-f.maxY);
+                double dz=Math.max(f.minZ-g.maxZ,g.minZ-f.maxZ);
+                h.assertTrue(dx<=0&&dy<=0&&dz<=0,"Inner bend arms have a gap");
+            }
+        }
+        h.succeed();
+    }
+    @GameTest(template="wiring_test",timeoutTicks=65)
     public static void exteriorCornerGeometry(GameTestHelper h){
         // The extra segment has two thickness dimensions and one width in every orientation.
         for(Direction mount:Direction.values())for(Direction turn:Direction.values()){
