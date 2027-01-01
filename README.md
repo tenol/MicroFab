@@ -179,3 +179,7 @@ state persist across saves. No new combinational gate delays.
 ## 0.8.1 — Additional flip-flops
 
 TFF, DFF-R, and two-block DFF-RS. Asynchronous active-high reset/set, reset priority, one game tick output latency.
+
+## 0.8.2 — Gate connectivity and item model
+
+Fixed DFF-RS inventory UVs and restricted logic slab terminals to floor-mounted wires.

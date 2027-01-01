@@ -240,4 +240,37 @@ public class GateSmokeTest {
             h.succeed();
         });
     }
+    private static WiringEntity wallWire(GameTestHelper h,BlockPos p,Direction mount){
+        h.setBlock(p.relative(mount),Blocks.STONE);
+        h.setBlock(p,WireRegistry.BLOCK.get());
+        WiringEntity e=h.getBlockEntity(p);
+        h.assertTrue(e.add(mount.get3DDataValue()),"Wall wire placement");
+        return e;
+    }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void gateWirePlane(GameTestHelper h){
+        var buf=GateRegistry.gate(GateKind.BUF);
+        BlockPos a=new BlockPos(5,2,3),b=new BlockPos(12,2,3);
+        for(BlockPos p:new BlockPos[]{a,b}){
+            h.setBlock(p.below(),Blocks.STONE);
+            h.setBlock(p,buf.defaultBlockState().setValue(GateBlock.FACING,Direction.EAST));
+        }
+        int wall=Direction.SOUTH.get3DDataValue();
+        var ai=wallWire(h,a.west(),Direction.SOUTH);var ao=wire(h,a.east());
+        var bi=wire(h,b.west());var bo=wallWire(h,b.east(),Direction.SOUTH);
+        source(h,a.west(2),15);source(h,b.west(2),15);
+        h.runAfterDelay(8,()->{
+            h.assertTrue(ai.part(wall).power()==15&&bi.part(0).power()==15,"Wire did not receive full block source");
+            h.assertTrue((ai.part(wall).connections&(1<<Direction.EAST.get3DDataValue()))==0,"Wall wire renders an input arm");
+            h.assertTrue((bo.part(wall).connections&(1<<Direction.WEST.get3DDataValue()))==0,"Wall wire renders an output arm");
+            h.assertTrue(ao.part(0).power()==0&&bo.part(wall).power()==0,"Wall wire connected to gate");
+            h.setBlock(a.west(),Blocks.AIR);h.setBlock(b.east(),Blocks.AIR);
+            wire(h,a.west());wire(h,b.east());
+        });
+        h.runAfterDelay(16,()->{
+            WiringEntity newBo=h.getBlockEntity(b.east());
+            h.assertTrue(ao.part(0).power()==15&&newBo.part(0).power()==15,"Floor wire failed to connect");
+            h.succeed();
+        });
+    }
 }

@@ -106,7 +106,7 @@ public final class WireNetwork {
                     for(Part n:comp.nodes){
                         WirePart p=wire(n);
                         if(p!=null&&!p.bus())for(Direction d:Direction.values()){
-                            if(WirePart.vanillaSide(n.slot,d))
+                            if(level.hasChunkAt(n.pos.relative(d))&&WirePart.canContact(n.slot,d,level.getBlockState(n.pos.relative(d))))
                                 scan.merge(external(n.pos.relative(d),d,true,p.color()),0);
                         }
                     }
@@ -197,6 +197,7 @@ public final class WireNetwork {
                 BlockPos other=pos.relative(d);
                 if(!level.hasChunkAt(other)||entity(other)!=null)continue;
                 BlockState state=level.getBlockState(other);
+                if(!WirePart.canContact(slot,d,state))continue;
                 if(state.getBlock().canConnectRedstone(state,level,other,d)||state.is(Blocks.REDSTONE_LAMP)
                         || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
                     mask|=1<<d.get3DDataValue();

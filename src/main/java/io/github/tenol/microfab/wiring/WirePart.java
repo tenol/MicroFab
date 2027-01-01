@@ -1,6 +1,9 @@
 package io.github.tenol.microfab.wiring;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
+import io.github.tenol.microfab.logic.DffBlock;
+import io.github.tenol.microfab.logic.GateBlock;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
 
@@ -41,6 +44,13 @@ public final class WirePart {
     public ItemStack stack(){return new ItemStack(bus?WireRegistry.bus(color):WireRegistry.item(color));}
     public double width(){return (bus?6:3)/16.0;}
     public double thickness(){return (bus?4:2)/16.0;}
+    /** Logic slabs have terminals on their floor plane, not on wall/ceiling wires. */
+    public static boolean canContact(int slot,Direction side,BlockState target){
+        if(!vanillaSide(slot,side))return false;
+        if(target.getBlock() instanceof GateBlock||target.getBlock() instanceof DffBlock)
+            return slot==Direction.DOWN.get3DDataValue()&&side.getAxis().isHorizontal();
+        return true;
+    }
     public static boolean vanillaSide(int slot,Direction side){
         Direction mount=Direction.from3DDataValue(slot);
         return side.getAxis()!=mount.getAxis()||side==mount;
