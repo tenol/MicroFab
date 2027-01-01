@@ -39,6 +39,7 @@ public final class MicroFabClient {
     public static void screens(RegisterMenuScreensEvent event) {
         event.register(MicroFab.REACTOR_MENU.get(), ReactorScreen::new);
         event.register(MicroFab.CRYSTAL_MENU.get(), CrystalScreen::new);
+        event.register(MicroFab.IO_MENU.get(), io.github.tenol.microfab.client.IoScreen::new);
     }
 
     @SubscribeEvent

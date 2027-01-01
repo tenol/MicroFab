@@ -95,5 +95,13 @@
   "block.microfab.tff_gate": "T Flip-Flop (TFF)",
   "block.microfab.dff_r_gate": "D Flip-Flop with Reset (DFF-R)",
   "block.microfab.dff_rs_gate": "D Flip-Flop with Set and Reset (DFF-RS)",
-  "block.microfab.platform_block": "Platform Block"
+  "block.microfab.platform_block": "Platform Block",
+  "block.microfab.io_port": "I/O Port",
+  "gui.microfab.io": "I/O Port",
+  "gui.microfab.io.single": "Single",
+  "gui.microfab.io.bus": "Bus",
+  "gui.microfab.io.side": "Side: %s",
+  "gui.microfab.io.channel": "Bus channel",
+  "gui.microfab.io.channel.disabled": "Single port",
+  "gui.microfab.io.conflict": "Conflicting ports on this side"
 }

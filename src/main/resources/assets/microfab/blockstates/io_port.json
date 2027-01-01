@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,output=false": {
+      "model": "microfab:block/io_port_in"
+    },
+    "facing=north,output=true": {
+      "model": "microfab:block/io_port_out"
+    },
+    "facing=east,output=false": {
+      "model": "microfab:block/io_port_in",
+      "y": 90
+    },
+    "facing=east,output=true": {
+      "model": "microfab:block/io_port_out",
+      "y": 90
+    },
+    "facing=south,output=false": {
+      "model": "microfab:block/io_port_in",
+      "y": 180
+    },
+    "facing=south,output=true": {
+      "model": "microfab:block/io_port_out",
+      "y": 180
+    },
+    "facing=west,output=false": {
+      "model": "microfab:block/io_port_in",
+      "y": 270
+    },
+    "facing=west,output=true": {
+      "model": "microfab:block/io_port_out",
+      "y": 270
+    }
+  }
+}

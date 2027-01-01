@@ -3,6 +3,8 @@ package io.github.tenol.microfab;
 import io.github.tenol.microfab.wiring.WireRegistry;
 import io.github.tenol.microfab.logic.GateRegistry;
 import io.github.tenol.microfab.platform.PlatformBlock;
+import io.github.tenol.microfab.port.IoBlock;
+import io.github.tenol.microfab.port.IoMenu;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
@@ -54,6 +56,12 @@ public final class MicroFab {
 
     public static final DeferredHolder<MenuType<?>, MenuType<CrystalMenu>> CRYSTAL_MENU =
             MENUS.register("czochralski", () -> new MenuType<>(CrystalMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredHolder<MenuType<?>,MenuType<IoMenu>> IO_MENU =
+            MENUS.register("io",()->new MenuType<>(IoMenu::new,FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredBlock<IoBlock> IO = BLOCKS.registerBlock("io_port",IoBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_STONE_SLAB).noOcclusion()
+                    .isRedstoneConductor((s,l,p)->false).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<?> IO_ITEM=ITEMS.registerSimpleBlockItem(IO);
     public static final DeferredBlock<PlatformBlock> PLATFORM = BLOCKS.registerBlock("platform_block", PlatformBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_ANDESITE)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
@@ -126,6 +134,7 @@ public final class MicroFab {
                         WireRegistry.creative(output);
                         GateRegistry.creative(output);
                         output.accept(PLATFORM_ITEM.get());
+                        output.accept(IO_ITEM.get());
                     }).build());
 
     private static BaseFlowingFluid.Properties reagentProperties() {

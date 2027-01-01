@@ -47,7 +47,7 @@ public final class WirePart {
     /** Logic slabs have terminals on their floor plane, not on wall/ceiling wires. */
     public static boolean canContact(int slot,Direction side,BlockState target){
         if(!vanillaSide(slot,side))return false;
-        if(target.getBlock() instanceof GateBlock||target.getBlock() instanceof DffBlock)
+        if(target.getBlock() instanceof GateBlock||target.getBlock() instanceof DffBlock||target.getBlock() instanceof io.github.tenol.microfab.port.IoBlock)
             return slot==Direction.DOWN.get3DDataValue()&&side.getAxis().isHorizontal();
         return true;
     }

@@ -1,6 +1,8 @@
 package io.github.tenol.microfab.wiring;
 
 import io.github.tenol.microfab.logic.GateNetwork;
+import io.github.tenol.microfab.port.IoBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +19,7 @@ public final class WireNetwork {
     private static final Map<ServerLevel,Set<BlockPos>> DIRTY=new WeakHashMap<>();
     private static final ThreadLocal<Boolean> READING=ThreadLocal.withInitial(()->false);
     private WireNetwork(){}
-    static boolean readingInputs(){return READING.get();}
+    public static boolean readingInputs(){return READING.get();}
     public static void mark(ServerLevel level,BlockPos pos){DIRTY.computeIfAbsent(level,l->new LinkedHashSet<>()).add(pos.immutable());}
     public static void markAround(ServerLevel level,BlockPos pos){
         for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)mark(level,pos.offset(x,y,z));
@@ -46,21 +48,25 @@ public final class WireNetwork {
     private static final class Scan {
         int direct;
         final Map<Part,Integer> inputs=new HashMap<>();
+        final Map<Component,Integer> ports=new HashMap<>();
         void add(Part n,int loss){inputs.merge(n,loss,Math::min);}
         void merge(Scan other,int loss){
             direct=Math.max(direct,other.direct-loss);
             for(var e:other.inputs.entrySet())if(e.getValue()+loss<15)add(e.getKey(),e.getValue()+loss);
+            for(var e:other.ports.entrySet())if(e.getValue()+loss<15)ports.merge(e.getKey(),e.getValue()+loss,Math::min);
         }
     }
     private static final class Component {
         final List<Part> nodes=new ArrayList<>();
         final List<OutputEdge> outputs=new ArrayList<>();
         int power;
+        BlockPos port;
     }
     private static final class Solver {
         private final ServerLevel level;
         private final Map<Part,List<Link>> links=new HashMap<>();
         private final Map<Part,Component> byNode=new HashMap<>();
+        private final Map<BlockPos,Component> byPort=new HashMap<>();
         private final List<Component> components=new ArrayList<>();
         private final Set<BlockPos> updated=new LinkedHashSet<>(),powerChanged=new LinkedHashSet<>();
         private final Map<BlockPos,Scan> dustCache=new HashMap<>();
@@ -84,7 +90,8 @@ public final class WireNetwork {
                         BlockState s=level.getBlockState(pos);
                         // If a wire was removed beside a dust line, start from that line as well.
                         // Otherwise a loop of two cables connected by dust could keep stale power.
-                        if(s.is(Blocks.REDSTONE_WIRE))
+                        if(s.getBlock() instanceof IoBlock)portComponent(pos);
+                        else if(s.is(Blocks.REDSTONE_WIRE))
                             for(Part n:dustPower(pos).inputs.keySet())component(n);
                         else if(s.isRedstoneConductor(level,pos)){
                             for(Direction d:Direction.values()){
@@ -103,11 +110,22 @@ public final class WireNetwork {
                 // cable components. Dust contributes its vanilla attenuation, cable edges zero.
                 for(int index=0;index<components.size();index++){
                     Component comp=components.get(index);Scan scan=new Scan();
-                    for(Part n:comp.nodes){
+                    if(comp.port!=null)scan=portInput(comp.port);
+                    else for(Part n:comp.nodes){
                         WirePart p=wire(n);
-                        if(p!=null&&!p.bus())for(Direction d:Direction.values()){
-                            if(level.hasChunkAt(n.pos.relative(d))&&WirePart.canContact(n.slot,d,level.getBlockState(n.pos.relative(d))))
-                                scan.merge(external(n.pos.relative(d),d,true,p.color()),0);
+                        if(p==null)continue;
+                        for(Direction d:Direction.values()){
+                            BlockPos neighbor=n.pos.relative(d);
+                            if(!level.hasChunkAt(neighbor))continue;
+                            BlockState state=level.getBlockState(neighbor);
+                            if(!WirePart.canContact(n.slot,d,state))continue;
+                            if(state.getBlock() instanceof IoBlock){
+                                Direction face=d.getOpposite();
+                                if(IoBlock.accepts(state,face,p,n.channel)){
+                                    Component port=portComponent(neighbor);
+                                    if(face==IoBlock.output(state))scan.ports.put(port,0);
+                                }
+                            }else if(!p.bus())scan.merge(external(neighbor,d,true,p.color()),0);
                         }
                     }
                     comp.power=scan.direct;
@@ -115,6 +133,8 @@ public final class WireNetwork {
                         Component upstream=component(entry.getKey());
                         if(upstream!=comp)upstream.outputs.add(new OutputEdge(comp,entry.getValue()));
                     }
+                    for(var entry:scan.ports.entrySet())
+                        if(entry.getKey()!=comp)entry.getKey().outputs.add(new OutputEdge(comp,entry.getValue()));
                 }
                 // Start every component at its real non-cable source. A max-priority flood
                 // establishes the least fixed point, so passive cycles can never latch on.
@@ -135,12 +155,48 @@ public final class WireNetwork {
                     }
                 }
             }finally{READING.remove();}
+            for(var entry:byPort.entrySet()){
+                BlockPos pos=entry.getKey();BlockState state=level.getBlockState(pos);
+                if(state.getBlock() instanceof IoBlock&&state.getValue(IoBlock.POWER)!=entry.getValue().power){
+                    level.setBlock(pos,state.setValue(IoBlock.POWER,entry.getValue().power),Block.UPDATE_ALL);
+                    level.updateNeighborsAt(pos.relative(IoBlock.output(state)),state.getBlock());
+                }
+            }
             for(BlockPos pos:updated){WiringEntity e=entity(pos);if(e!=null)e.sync();}
             for(BlockPos pos:powerChanged){
                 if(entity(pos)==null)continue;
                 level.updateNeighborsAt(pos,WireRegistry.BLOCK.get());
                 for(Direction d:Direction.values())if(level.hasChunkAt(pos.relative(d)))level.updateNeighborsAt(pos.relative(d),WireRegistry.BLOCK.get());
             }
+        }
+        Component portComponent(BlockPos pos){
+            Component existing=byPort.get(pos);if(existing!=null)return existing;
+            Component comp=new Component();comp.port=pos.immutable();byPort.put(comp.port,comp);components.add(comp);
+            BlockState s=level.getBlockState(pos);
+            for(Direction d:new Direction[]{IoBlock.input(s),IoBlock.output(s)}){
+                BlockPos neighbor=pos.relative(d);WiringEntity e=entity(neighbor);
+                if(e!=null&&e.part(0)!=null)start(new Part(neighbor,0),e.part(0));
+            }
+            return comp;
+        }
+        Scan portInput(BlockPos pos){
+            BlockState s=level.getBlockState(pos);Scan scan=new Scan();
+            if(!(s.getBlock() instanceof IoBlock))return scan;
+            Direction in=IoBlock.input(s),out=IoBlock.output(s);
+            BlockPos neighbor=pos.relative(in),next=pos.relative(out);
+            if(level.hasChunkAt(next)&&level.getBlockState(next).getBlock() instanceof IoBlock){
+                BlockState target=level.getBlockState(next);
+                if(IoBlock.input(target)==out.getOpposite())portComponent(next);
+            }
+            WiringEntity e=entity(neighbor);
+            if(e!=null){
+                WirePart p=e.part(0);
+                if(p!=null){
+                    int channel=p.bus()?IoBlock.channel(s,in)-1:p.color().getId();
+                    if(channel>=0&&IoBlock.accepts(s,in,p,channel))scan.add(new Part(neighbor,0,channel),0);
+                }
+            }else if(IoBlock.scalar(s,in))scan.merge(external(neighbor,in,true,null),0);
+            return scan;
         }
         void start(Part physical,WirePart p){
             if(p.bus()){for(int c=0;c<16;c++)component(physical.channel(c));}
@@ -193,11 +249,17 @@ public final class WireNetwork {
             int mask=0;
             for(Link link:list)mask|=1<<link.direction.get3DDataValue();
             for(Direction d:Direction.values()){
-                if(p.bus()||!WirePart.vanillaSide(slot,d)|| (slot<6&&d==Direction.from3DDataValue(slot)))continue;
+                if(!WirePart.vanillaSide(slot,d)||d==Direction.from3DDataValue(slot))continue;
                 BlockPos other=pos.relative(d);
                 if(!level.hasChunkAt(other)||entity(other)!=null)continue;
                 BlockState state=level.getBlockState(other);
                 if(!WirePart.canContact(slot,d,state))continue;
+                if(state.getBlock() instanceof IoBlock){
+                    int channel=p.bus()?IoBlock.channel(state,d.getOpposite())-1:p.color().getId();
+                    if(channel>=0&&IoBlock.accepts(state,d.getOpposite(),p,channel))mask|=1<<d.get3DDataValue();
+                    continue;
+                }
+                if(p.bus())continue;
                 if(state.getBlock().canConnectRedstone(state,level,other,d)||state.is(Blocks.REDSTONE_LAMP)
                         || state.is(Blocks.PISTON)||state.is(Blocks.STICKY_PISTON))
                     mask|=1<<d.get3DDataValue();
@@ -223,6 +285,11 @@ public final class WireNetwork {
             Scan scan=new Scan();
             if(!level.hasChunkAt(pos)||entity(pos)!=null)return scan;
             BlockState s=level.getBlockState(pos);
+            if(s.getBlock() instanceof IoBlock){
+                Direction side=from.getOpposite();
+                if(side==IoBlock.output(s)&&IoBlock.scalar(s,side))scan.ports.put(portComponent(pos),0);
+                return scan;
+            }
             if(s.is(Blocks.REDSTONE_WIRE)){
                 if(allowDust&&dustEmits(s,from))scan.merge(dustPower(pos),0);
                 return scan;
@@ -236,6 +303,8 @@ public final class WireNetwork {
                     BlockState source=level.getBlockState(neighbor);
                     if(source.is(Blocks.REDSTONE_WIRE)){
                         if(allowDust&&dustEmits(source,d))scan.merge(dustPower(neighbor),0);
+                    }else if(source.getBlock() instanceof IoBlock){
+                        scan.merge(external(neighbor,d,false,null),0);
                     }else max=Math.max(max,source.getDirectSignal(level,neighbor,d));
                 }
             }

@@ -95,5 +95,13 @@
   "block.microfab.tff_gate": "T-триггер (TFF)",
   "block.microfab.dff_r_gate": "D-триггер со сбросом (DFF-R)",
   "block.microfab.dff_rs_gate": "D-триггер с установкой и сбросом (DFF-RS)",
-  "block.microfab.platform_block": "Блок платформы"
+  "block.microfab.platform_block": "Блок платформы",
+  "block.microfab.io_port": "Порт ввода-вывода",
+  "gui.microfab.io": "Порт I/O",
+  "gui.microfab.io.single": "Одиночный",
+  "gui.microfab.io.bus": "Шина",
+  "gui.microfab.io.side": "Сторона: %s",
+  "gui.microfab.io.channel": "Канал шины",
+  "gui.microfab.io.channel.disabled": "Одиночный порт",
+  "gui.microfab.io.conflict": "Конфликт портов на стороне"
 }

@@ -191,3 +191,7 @@ Platform blocks form a continuous outlined area, allow one block per world colum
 ## 0.9.1 — Bus appearance
 
 Bus textures no longer change with channel power.
+
+## 0.9.2 — Configurable I/O ports
+
+One port per block, oriented external face; IN/OUT, scalar or selected bus channel. A connected platform side allows one scalar port or multiple bus ports. Color duplicates are reserved for future compile-time validation.
