@@ -61,7 +61,7 @@ public final class MicroFab {
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS=DeferredRegister.create(Registries.DATA_COMPONENT_TYPE,MOD_ID);
     public static final DeferredHolder<DataComponentType<?>,DataComponentType<SvSource>> SV_SOURCE=
             COMPONENTS.register("sv_source",()->DataComponentType.<SvSource>builder().persistent(SvSource.CODEC).networkSynchronized(SvSource.STREAM).build());
-    public static final DeferredItem<Item> SV_SHEET=ITEMS.register("sv_sheet",()->new Item(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SV_SHEET=ITEMS.register("sv_sheet",()->new SvSheetItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<MenuType<?>,MenuType<GeneratorMenu>> SV_MENU=
             MENUS.register("sv_generator",()->new MenuType<>(GeneratorMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredBlock<GeneratorBlock> SV_GENERATOR=BLOCKS.registerBlock("sv_generator",GeneratorBlock::new,

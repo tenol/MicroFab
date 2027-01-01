@@ -207,3 +207,7 @@ Compiles a connected platform footprint above its surface into a flat module mai
 ## 0.10.1 — Direct-contact wiring and bare wire
 
 Wires no longer transmit through passive support blocks. Bare wire is a 2-by-1 uncolored conductor joining insulated wire colors but not directly tapping buses.
+
+## 0.10.2 — Client-side SV export
+
+Right-click a SystemVerilog sheet to read its source and export UTF-8 HDL to the local game directory under microfab/exports. Existing files are never overwritten; Copy Code is a disabled placeholder.

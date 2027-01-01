@@ -121,5 +121,12 @@
   "gui.microfab.sv.error.pair": "[%s] Не найдена вторая половина DFF-RS [%s].",
   "gui.microfab.sv.error.cycle": "[%s] Комбинационный цикл: %s",
   "gui.microfab.sv.error.size": "[%s] Код превышает лимит %s символов.",
-  "item.microfab.bare_wire": "Оголённый провод"
+  "item.microfab.bare_wire": "Оголённый провод",
+  "gui.microfab.sv.export": "Экспорт .sv",
+  "gui.microfab.sv.copy": "Копировать код",
+  "gui.microfab.sv.copy_later": "Будет доступно позже",
+  "gui.microfab.sv.saved": "Сохранено: %s",
+  "gui.microfab.sv.export_failed": "Не удалось сохранить файл.",
+  "gui.microfab.sv.no_source": "На листе нет исходного кода.",
+  "gui.microfab.sv.export_path": "Папка: microfab/exports/"
 }
