@@ -32,7 +32,7 @@ public final class IoBlock extends Block {
     public static final BooleanProperty OUTPUT=BooleanProperty.create("output");
     public static final IntegerProperty CHANNEL=IntegerProperty.create("channel",0,16);
     public static final IntegerProperty POWER=BlockStateProperties.POWER;
-    private static final VoxelShape SHAPE=Block.box(0,0,0,16,8,16);
+    private static final VoxelShape SHAPE=Block.box(0,0,0,16,16,16);
     public IoBlock(Properties properties){
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(GateBlock.FACING,Direction.NORTH)

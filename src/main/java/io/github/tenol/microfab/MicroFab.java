@@ -59,7 +59,7 @@ public final class MicroFab {
     public static final DeferredHolder<MenuType<?>,MenuType<IoMenu>> IO_MENU =
             MENUS.register("io",()->new MenuType<>(IoMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredBlock<IoBlock> IO = BLOCKS.registerBlock("io_port",IoBlock::new,
-            BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_STONE_SLAB).noOcclusion()
+            BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_ANDESITE)
                     .isRedstoneConductor((s,l,p)->false).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     public static final DeferredItem<?> IO_ITEM=ITEMS.registerSimpleBlockItem(IO);
     public static final DeferredBlock<PlatformBlock> PLATFORM = BLOCKS.registerBlock("platform_block", PlatformBlock::new,

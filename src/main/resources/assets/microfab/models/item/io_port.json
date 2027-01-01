@@ -3,8 +3,8 @@
   "display": {
     "gui": {
       "rotation": [
-        90,
-        0,
+        30,
+        225,
         0
       ],
       "translation": [
@@ -13,11 +13,11 @@
         0
       ],
       "scale": [
-        0.875,
-        0.875,
-        0.875
+        0.625,
+        0.625,
+        0.625
       ]
     }
   },
-  "gui_light": "front"
+  "gui_light": "side"
 }

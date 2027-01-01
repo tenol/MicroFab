@@ -195,3 +195,7 @@ Bus textures no longer change with channel power.
 ## 0.9.2 — Configurable I/O ports
 
 One port per block, oriented external face; IN/OUT, scalar or selected bus channel. A connected platform side allows one scalar port or multiple bus ports. Color duplicates are reserved for future compile-time validation.
+
+## 0.9.3 — I/O block appearance
+
+Full polished-andesite I/O blocks with centered IN/OUT labels and directional arrows.

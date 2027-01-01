@@ -2,8 +2,8 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "stone": "minecraft:block/smooth_stone",
-    "side": "minecraft:block/smooth_stone_slab_side",
+    "stone": "minecraft:block/polished_andesite",
+    "side": "minecraft:block/polished_andesite",
     "symbol": "microfab:block/io_port_in",
     "particle": "#stone"
   },
@@ -16,7 +16,7 @@
       ],
       "to": [
         16,
-        8,
+        16,
         16
       ],
       "faces": {
@@ -24,56 +24,73 @@
           "texture": "#side",
           "uv": [
             0,
-            8,
+            0,
             16,
             16
-          ]
+          ],
+          "cullface": "north"
         },
         "south": {
           "texture": "#side",
           "uv": [
             0,
-            8,
+            0,
             16,
             16
-          ]
+          ],
+          "cullface": "south"
         },
         "east": {
           "texture": "#side",
           "uv": [
             0,
-            8,
+            0,
             16,
             16
-          ]
+          ],
+          "cullface": "east"
         },
         "west": {
           "texture": "#side",
           "uv": [
             0,
-            8,
+            0,
             16,
             16
-          ]
+          ],
+          "cullface": "west"
         },
         "up": {
-          "texture": "#stone"
+          "texture": "#stone",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "cullface": "up"
         },
         "down": {
           "texture": "#stone",
-          "cullface": "down"
+          "cullface": "down",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         }
       }
     },
     {
       "from": [
         0,
-        8,
+        16,
         0
       ],
       "to": [
         16,
-        8.015625,
+        16.015625,
         16
       ],
       "faces": {
@@ -84,7 +101,8 @@
             0,
             16,
             16
-          ]
+          ],
+          "cullface": "up"
         }
       }
     }
