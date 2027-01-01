@@ -1,5 +1,6 @@
 package io.github.tenol.microfab.wiring;
 
+import io.github.tenol.microfab.logic.GateNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +23,11 @@ public final class WireNetwork {
         for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++)mark(level,pos.offset(x,y,z));
     }
     public static void tick(LevelTickEvent.Post event){
-        if(event.getLevel() instanceof ServerLevel level)flush(level);
+        if(event.getLevel() instanceof ServerLevel level){
+            GateNetwork.apply(level);
+            flush(level); // wires and every bus channel settle together, with no per-segment delay
+            GateNetwork.sample(level);
+        }
     }
     public static void flush(ServerLevel level){
         Set<BlockPos> dirty=DIRTY.remove(level);

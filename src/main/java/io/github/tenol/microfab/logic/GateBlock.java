@@ -50,34 +50,33 @@ public final class GateBlock extends Block {
         if(side==front.getOpposite())return kind.inputs()!=2;
         return kind.inputs()>=2;
     }
-    private boolean output(Level level,BlockPos pos,BlockState state){
+    boolean output(Level level,BlockPos pos,BlockState state){
         Direction front=state.getValue(FACING);
         int high=0;
         for(Direction side:Direction.Plane.HORIZONTAL)
             if(input(front,side)&&level.getSignal(pos.relative(side),side)>0)high++;
         return kind.evaluate(high);
     }
-    private void schedule(Level level,BlockPos pos){
-        if(level instanceof ServerLevel server&&!server.getBlockTicks().hasScheduledTick(pos,this))
-            server.scheduleTick(pos,this,2);
+    private void changed(Level level,BlockPos pos){
+        if(level instanceof ServerLevel server)GateNetwork.mark(server,pos);
     }
     @Override protected void onPlace(BlockState state,Level level,BlockPos pos,BlockState oldState,boolean moving){
-        if(!oldState.is(this))schedule(level,pos);
+        if(!oldState.is(this))changed(level,pos);
         super.onPlace(state,level,pos,oldState,moving);
     }
     @Override protected void neighborChanged(BlockState state,Level level,BlockPos pos,Block block,BlockPos from,boolean moving){
-        if(!level.isClientSide&&output(level,pos,state)!=state.getValue(POWERED))schedule(level,pos);
+        changed(level,pos);
     }
     @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
-        boolean powered=output(level,pos,state);
-        if(powered!=state.getValue(POWERED)){
-            level.setBlock(pos,state.setValue(POWERED,powered),Block.UPDATE_ALL);
-            level.updateNeighborsAt(pos.relative(state.getValue(FACING)),this);
-        }
+        // A saved scheduled tick wakes the batch solver; it never evaluates a
+        // gate in isolation while other gates are still publishing their outputs.
+        GateNetwork.mark(level,pos);
     }
     @Override protected void onRemove(BlockState state,Level level,BlockPos pos,BlockState replacement,boolean moving){
-        if(!replacement.is(this)&&state.getValue(POWERED)&&!level.isClientSide)
-            level.updateNeighborsAt(pos.relative(state.getValue(FACING)),this);
+        if(!replacement.is(this)&&level instanceof ServerLevel server){
+            GateNetwork.cancel(server,pos);
+            if(state.getValue(POWERED))level.updateNeighborsAt(pos.relative(state.getValue(FACING)),this);
+        }
         super.onRemove(state,level,pos,replacement,moving);
     }
     @Override protected boolean isSignalSource(BlockState state){return true;}

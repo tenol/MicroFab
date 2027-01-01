@@ -85,4 +85,53 @@ public class GateSmokeTest {
             h.succeed();
         });
     }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void equalWireAndBusTiming(GameTestHelper h){
+        var buf=GateRegistry.gate(GateKind.BUF);
+        BlockPos plainIn=new BlockPos(1,2,2),busIn=new BlockPos(1,2,5);
+        BlockPos plainGate=new BlockPos(17,2,2),busGate=new BlockPos(17,2,5);
+        BlockPos directGate=new BlockPos(3,2,8),directIn=directGate.west();
+        WiringEntity plainEnd=null,busEnd=null;
+        for(int x=2;x<=16;x++){
+            plainEnd=wire(h,new BlockPos(x,2,2));
+            BlockPos pos=new BlockPos(x,2,5);
+            if(x==2||x==16)busEnd=wire(h,pos);
+            else{
+                h.setBlock(pos.below(),Blocks.STONE);h.setBlock(pos,WireRegistry.BLOCK.get());
+                WiringEntity e=h.getBlockEntity(pos);h.assertTrue(e.add(0,null,true),"Bus placement failed");
+            }
+        }
+        final WiringEntity plain=plainEnd,bundled=busEnd;
+        for(BlockPos pos:new BlockPos[]{plainGate,busGate,directGate}){
+            h.setBlock(pos.below(),Blocks.STONE);
+            h.setBlock(pos,buf.defaultBlockState().setValue(GateBlock.FACING,Direction.EAST));
+        }
+        var a=wire(h,plainGate.east());var b=wire(h,busGate.east());var c=wire(h,directGate.east());
+        h.runAfterDelay(5,()->{
+            source(h,plainIn,13);source(h,busIn,13);source(h,directIn,13);
+        });
+        h.runAfterDelay(6,()->{
+            h.assertTrue(plain.part(0).power()==13&&bundled.part(0).power()==13,
+                    "Wire and bus must settle at the same tick without loss");
+            h.assertTrue(a.part(0).power()==0&&b.part(0).power()==0&&c.part(0).power()==0,
+                    "Gate output changed without one tick of delay");
+        });
+        h.runAfterDelay(7,()->{
+            h.assertTrue(a.part(0).power()==15&&b.part(0).power()==15&&c.part(0).power()==15,
+                    "Gate output did not propagate through both networks at the same tick");
+            h.setBlock(plainIn,Blocks.AIR);h.setBlock(busIn,Blocks.AIR);h.setBlock(directIn,Blocks.AIR);
+        });
+        h.runAfterDelay(8,()->{
+            h.assertTrue(plain.part(0).power()==0&&bundled.part(0).power()==0,
+                    "Wire and bus fall times differ");
+            h.assertTrue(a.part(0).power()==15&&b.part(0).power()==15&&c.part(0).power()==15,
+                    "Gate falling transition was not delayed");
+        });
+        h.runAfterDelay(9,()->{
+            h.assertTrue(a.part(0).power()==0&&b.part(0).power()==0&&c.part(0).power()==0,
+                    "Falling transition did not propagate equally after one tick");
+            h.succeed();
+        });
+    }
+
 }

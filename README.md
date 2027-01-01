@@ -150,3 +150,9 @@ Half-block smooth-stone plates with directional schematic symbols. Left/right
 inputs, a rear input on three-input gates, and rear-only inputs for NOT/BUF.
 Front output is 0 or 15; any nonzero input is logical one. Two game ticks
 of propagation delay. Recipes, loot and creative entries for all gates.
+
+## 0.7.1 — One-tick logic
+
+Gates sample settled inputs together and publish their results exactly one game
+tick later (50 ms at 20 TPS). Wires and all bus channels settle together in that
+tick; distance, wire/bus transitions and direct gate connections add no extra ticks.
