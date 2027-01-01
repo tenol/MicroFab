@@ -44,5 +44,20 @@
   "item.microfab.silicon_wafer": "Silicon Wafer",
   "reaction.microfab.cleaned_silicon_wafer": "Cleaned Silicon Wafer",
   "item.microfab.white_wire": "White Wire",
-  "block.microfab.wiring": "White Wire"
+  "block.microfab.wiring": "White Wire",
+  "item.microfab.orange_wire": "Orange Wire",
+  "item.microfab.magenta_wire": "Magenta Wire",
+  "item.microfab.light_blue_wire": "Light Blue Wire",
+  "item.microfab.yellow_wire": "Yellow Wire",
+  "item.microfab.lime_wire": "Lime Wire",
+  "item.microfab.pink_wire": "Pink Wire",
+  "item.microfab.gray_wire": "Gray Wire",
+  "item.microfab.light_gray_wire": "Light Gray Wire",
+  "item.microfab.cyan_wire": "Cyan Wire",
+  "item.microfab.purple_wire": "Purple Wire",
+  "item.microfab.blue_wire": "Blue Wire",
+  "item.microfab.brown_wire": "Brown Wire",
+  "item.microfab.green_wire": "Green Wire",
+  "item.microfab.red_wire": "Red Wire",
+  "item.microfab.black_wire": "Black Wire"
 }

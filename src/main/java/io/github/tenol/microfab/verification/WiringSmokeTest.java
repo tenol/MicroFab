@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -15,7 +16,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class WiringSmokeTest {
     private static final int FLOOR=Direction.DOWN.get3DDataValue();
-    private static WiringEntity put(GameTestHelper h,BlockPos p,int slot){
+    private static WiringEntity put(GameTestHelper h,BlockPos p,int slot){return put(h,p,slot,DyeColor.WHITE);}
+    private static WiringEntity put(GameTestHelper h,BlockPos p,int slot,DyeColor color){
         if(slot<6){
             Direction mount=Direction.from3DDataValue(slot);
             h.setBlock(p.relative(mount),Blocks.STONE);
@@ -23,7 +25,7 @@ public class WiringSmokeTest {
         if(!(h.getLevel().getBlockEntity(h.absolutePos(p)) instanceof WiringEntity))
             h.setBlock(p,WireRegistry.BLOCK.get());
         WiringEntity e=h.getBlockEntity(p);
-        h.assertTrue(e.add(slot),"Could not place wire part");
+        h.assertTrue(e.add(slot,color),"Could not place wire part");
         return e;
     }
     private static int power(GameTestHelper h,BlockPos p,int slot){
@@ -130,9 +132,42 @@ public class WiringSmokeTest {
     }
 
     @GameTest(template="wiring_test",timeoutTicks=65)
+    public static void coloredIsolation(GameTestHelper h){
+        var items=new java.util.HashSet<net.minecraft.world.item.Item>();
+        for(DyeColor color:DyeColor.values())items.add(WireRegistry.item(color));
+        h.assertTrue(items.size()==16,"Expected sixteen registered wire colors");
+        BlockPos w=new BlockPos(3,2,2),r=w.east();
+        put(h,w.west(),FLOOR);WiringEntity white=put(h,w,FLOOR);
+        WiringEntity red=put(h,r,FLOOR,DyeColor.RED);
+        put(h,r.east(),FLOOR,DyeColor.RED);
+        source(h,w.west().west(),11);
+        BlockPos top=new BlockPos(10,3,7),side=top.below().east();
+        int west=Direction.WEST.get3DDataValue(),south=Direction.SOUTH.get3DDataValue();
+        WiringEntity topWire=put(h,top,FLOOR);
+        WiringEntity sideWire=put(h,side,west,DyeColor.BLUE);
+        put(h,top,south,DyeColor.GREEN); // different colors in the same cell
+        source(h,top.north(),9);
+        h.runAfterDelay(10,()->{
+            h.assertTrue(white.part(FLOOR).power()==11&&red.part(FLOOR).power()==0,"Different colors leaked power");
+            h.assertTrue((white.part(FLOOR).connections&(1<<Direction.EAST.get3DDataValue()))==0&&
+                    (red.part(FLOOR).connections&(1<<Direction.WEST.get3DDataValue()))==0,"Different colors visually joined");
+            h.assertTrue(topWire.part(FLOOR).power()==9&&sideWire.part(west).power()==0,"Different colors leaked through an exterior corner/support");
+            h.assertTrue(topWire.part(FLOOR).outerCorners==0&&sideWire.part(west).outerCorners==0,"Mixed-color corner was rendered");
+            h.assertTrue(topWire.part(south).power()==0,"Different colors in one block leaked");
+            h.assertTrue(red.part(FLOOR).stack().is(WireRegistry.item(DyeColor.RED)),"Colored part does not drop its color");
+            source(h,r.east().east(),6);
+            h.setBlock(w.west().west(),Blocks.AIR);
+        });
+        h.runAfterDelay(25,()->{
+            h.assertTrue(power(h,w,FLOOR)==0&&power(h,r,FLOOR)==6,"Colored networks must remain independent");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="wiring_test",timeoutTicks=65)
     public static void vanillaDustBridge(GameTestHelper h){
         BlockPos start=new BlockPos(2,2,2),end=new BlockPos(7,2,2);
-        put(h,start,FLOOR);put(h,end,FLOOR);
+        put(h,start,FLOOR);put(h,end,FLOOR,DyeColor.RED);
         for(int x=3;x<=6;x++){
             h.setBlock(new BlockPos(x,1,2),Blocks.STONE);
             h.setBlock(new BlockPos(x,2,2),Blocks.REDSTONE_WIRE);

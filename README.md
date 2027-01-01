@@ -108,3 +108,11 @@ the item uses the off atlas. Any nonzero signal selects the on atlas.
 
 Straight and terminal wire pads use the longitudinal strip instead of the
 junction texture, preserving the stripe across each block.
+
+## 0.5.6 — Colored insulated wires
+
+16 vanilla dye colors; matching colors connect without attenuation and different
+colors do not link, including on corners or shared supports. Vanilla dust can
+bridge colors deliberately. Dye a white wire to craft a colored wire. All wire
+ends show one red pixel at the bottom center of the 3×2 cross-section.
+Existing saved wires remain white.

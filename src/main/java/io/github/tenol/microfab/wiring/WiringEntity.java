@@ -9,6 +9,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -34,9 +35,10 @@ public final class WiringEntity extends BlockEntity {
         BlockPos support=pos.relative(mount);
         return !level.hasChunkAt(support)||level.getBlockState(support).isFaceSturdy(level,support,mount.getOpposite());
     }
-    public boolean add(int slot){
+    public boolean add(int slot){return add(slot,DyeColor.WHITE);}
+    public boolean add(int slot,DyeColor color){
         if(slot<0||slot>=6||parts[slot]!=null)return false;
-        parts[slot]=new WirePart();
+        parts[slot]=new WirePart(color);
         changedTopology();
         return true;
     }
@@ -97,7 +99,7 @@ public final class WiringEntity extends BlockEntity {
         ListTag list=new ListTag();
         for(int i=0;i<6;i++)if(parts[i]!=null){
             var p=parts[i];CompoundTag entry=new CompoundTag();
-            entry.putInt("Slot",i);entry.putInt("Connections",p.connections);entry.putInt("OuterCorners",p.outerCorners);entry.putInt("Power",p.power());list.add(entry);
+            entry.putInt("Slot",i);entry.putInt("Color",p.color().getId());entry.putInt("Connections",p.connections);entry.putInt("OuterCorners",p.outerCorners);entry.putInt("Power",p.power());list.add(entry);
         }
         tag.put("Parts",list);
     }
@@ -108,7 +110,7 @@ public final class WiringEntity extends BlockEntity {
         for(int i=0;i<list.size();i++){
             CompoundTag e=list.getCompound(i);int slot=e.getInt("Slot");
             if(slot<0||slot>=6)continue;
-            WirePart p=new WirePart();p.connections=e.getInt("Connections")&63;p.outerCorners=e.getInt("OuterCorners")&63;p.setPower(e.getInt("Power"));parts[slot]=p;
+            WirePart p=new WirePart(DyeColor.byId(e.getInt("Color")));p.connections=e.getInt("Connections")&63;p.outerCorners=e.getInt("OuterCorners")&63;p.setPower(e.getInt("Power"));parts[slot]=p;
         }
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup){return saveWithoutMetadata(lookup);}

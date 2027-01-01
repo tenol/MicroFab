@@ -44,5 +44,20 @@
   "item.microfab.silicon_wafer": "Кремниевая пластина",
   "reaction.microfab.cleaned_silicon_wafer": "Очищенная кремниевая пластина",
   "item.microfab.white_wire": "Белый провод",
-  "block.microfab.wiring": "Белый провод"
+  "block.microfab.wiring": "Белый провод",
+  "item.microfab.orange_wire": "Оранжевый провод",
+  "item.microfab.magenta_wire": "Пурпурный провод",
+  "item.microfab.light_blue_wire": "Голубой провод",
+  "item.microfab.yellow_wire": "Жёлтый провод",
+  "item.microfab.lime_wire": "Лаймовый провод",
+  "item.microfab.pink_wire": "Розовый провод",
+  "item.microfab.gray_wire": "Серый провод",
+  "item.microfab.light_gray_wire": "Светло-серый провод",
+  "item.microfab.cyan_wire": "Бирюзовый провод",
+  "item.microfab.purple_wire": "Фиолетовый провод",
+  "item.microfab.blue_wire": "Синий провод",
+  "item.microfab.brown_wire": "Коричневый провод",
+  "item.microfab.green_wire": "Зелёный провод",
+  "item.microfab.red_wire": "Красный провод",
+  "item.microfab.black_wire": "Чёрный провод"
 }

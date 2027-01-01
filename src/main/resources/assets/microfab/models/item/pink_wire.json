@@ -1,0 +1,118 @@
+{
+  "parent": "minecraft:block/block",
+  "gui_light": "side",
+  "textures": {
+    "wire": "microfab:block/pink_wire_off",
+    "particle": "microfab:block/white_wire"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        7,
+        0
+      ],
+      "to": [
+        9.5,
+        9,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            0,
+            16,
+            3
+          ],
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            5,
+            3,
+            7
+          ]
+        },
+        "south": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            5,
+            3,
+            7
+          ]
+        },
+        "west": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            3,
+            16,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#wire",
+          "uv": [
+            0,
+            3,
+            16,
+            5
+          ]
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        38,
+        45,
+        0
+      ],
+      "scale": [
+        0.98,
+        0.98,
+        0.98
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

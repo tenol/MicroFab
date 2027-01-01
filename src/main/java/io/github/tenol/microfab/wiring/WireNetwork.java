@@ -3,6 +3,7 @@ package io.github.tenol.microfab.wiring;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -97,7 +98,7 @@ public final class WireNetwork {
                         WirePart p=wire(n);
                         if(p!=null)for(Direction d:Direction.values()){
                             if(WirePart.vanillaSide(n.slot,d))
-                                scan.merge(external(n.pos.relative(d),d,true),0);
+                                scan.merge(external(n.pos.relative(d),d,true,p.color()),0);
                         }
                     }
                     comp.power=scan.direct;
@@ -150,7 +151,7 @@ public final class WireNetwork {
         }
         void add(List<Link> results,Part from,Part to,Direction dir){
             WirePart a=wire(from),b=wire(to);
-            if(a!=null&&b!=null)results.add(new Link(to,dir));
+            if(a!=null&&a.connects(b))results.add(new Link(to,dir));
         }
         List<Link> findLinks(Part ref){
             ArrayList<Link> list=new ArrayList<>(12);
@@ -165,7 +166,7 @@ public final class WireNetwork {
                 BlockPos middle=pos.relative(d);
                 if(level.hasChunkAt(middle)&&!level.getBlockState(middle).isRedstoneConductor(level,middle)){
                     Part around=new Part(pos.relative(mount).relative(d),d.getOpposite().get3DDataValue());
-                    if(wire(around)!=null){
+                    if(p.connects(wire(around))){
                         add(list,ref,around,d);
                         // The reverse link has the opposite ordering, so exactly one part
                         // renders the common 2x2x3 corner in the intervening cell.
@@ -191,17 +192,17 @@ public final class WireNetwork {
         }
         // A wire can only enter another circuit through actual vanilla dust or a solid
         // strongly powered block.
-        void wireInputs(Scan scan,BlockPos pos,Direction side,boolean strong){
+        void wireInputs(Scan scan,BlockPos pos,Direction side,boolean strong,DyeColor color){
             WiringEntity entity=entity(pos);
             if(entity==null)return;
             for(int i=0;i<6;i++){
                 WirePart p=entity.part(i);
-                if(p==null||!WirePart.vanillaSide(i,side))continue;
+                if(p==null||!WirePart.vanillaSide(i,side)||(color!=null&&p.color()!=color))continue;
                 if(strong&&Direction.from3DDataValue(i)!=side)continue;
                 scan.add(new Part(pos,i),0);
             }
         }
-        Scan external(BlockPos pos,Direction from,boolean allowDust){
+        Scan external(BlockPos pos,Direction from,boolean allowDust,DyeColor color){
             Scan scan=new Scan();
             if(!level.hasChunkAt(pos)||entity(pos)!=null)return scan;
             BlockState s=level.getBlockState(pos);
@@ -214,7 +215,7 @@ public final class WireNetwork {
                 for(Direction d:Direction.values()){
                     BlockPos neighbor=pos.relative(d);
                     if(!level.hasChunkAt(neighbor))continue;
-                    if(entity(neighbor)!=null){wireInputs(scan,neighbor,d.getOpposite(),true);continue;}
+                    if(entity(neighbor)!=null){wireInputs(scan,neighbor,d.getOpposite(),true,color);continue;}
                     BlockState source=level.getBlockState(neighbor);
                     if(source.is(Blocks.REDSTONE_WIRE)){
                         if(allowDust&&dustEmits(source,d))scan.merge(dustPower(neighbor),0);
@@ -239,8 +240,8 @@ public final class WireNetwork {
                 if(node.distance>=15||!level.hasChunkAt(pos)||!level.getBlockState(pos).is(Blocks.REDSTONE_WIRE))continue;
                 for(Direction d:Direction.values()){
                     BlockPos neighbor=pos.relative(d);
-                    Scan scan=external(neighbor,d,false);
-                    wireInputs(scan,neighbor,d.getOpposite(),false);
+                    Scan scan=external(neighbor,d,false,null);
+                    wireInputs(scan,neighbor,d.getOpposite(),false,null);
                     result.merge(scan,node.distance);
                 }
                 for(Direction d:Direction.Plane.HORIZONTAL){

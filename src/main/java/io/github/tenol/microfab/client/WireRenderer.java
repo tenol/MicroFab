@@ -14,11 +14,16 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.Direction;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 
 public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
-    private static final ResourceLocation OFF=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire_off");
-    private static final ResourceLocation ON=ResourceLocation.fromNamespaceAndPath("microfab","block/white_wire_on");
+    private static final ResourceLocation[][] SPRITES=new ResourceLocation[16][2];
+    static{
+        for(DyeColor color:DyeColor.values())for(int active=0;active<2;active++)
+            SPRITES[color.getId()][active]=ResourceLocation.fromNamespaceAndPath("microfab",
+                    "block/"+color.getName()+"_wire_"+(active==0?"off":"on"));
+    }
     public WireRenderer(BlockEntityRendererProvider.Context context){}
     @Override public AABB getRenderBoundingBox(WiringEntity entity){
         return new AABB(entity.getBlockPos()).inflate(2/16.0);
@@ -29,7 +34,7 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
         for(int slot=0;slot<6;slot++){
             WirePart part=entity.part(slot);
             if(part==null)continue;
-            TextureAtlasSprite sprite=atlas.apply(part.power()>0?ON:OFF);
+            TextureAtlasSprite sprite=atlas.apply(SPRITES[part.color().getId()][part.power()>0?1:0]);
             Direction outward=Direction.from3DDataValue(slot).getOpposite();
             for(var piece:WireGeometry.pieces(slot,part))
                 cuboid(consumer,pose.last(),piece,sprite,outward,part.connections,light,overlay);
