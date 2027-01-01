@@ -164,3 +164,7 @@ Precisely centered, symmetric 64×64 schematic artwork with consistent strokes a
 ## 0.7.3 — Gate item icons
 
 Centered top-down gate icons with consistent margins in the inventory and JEI.
+
+## 0.7.4 — Gate placement direction
+
+Newly placed gates face away from the placing player.

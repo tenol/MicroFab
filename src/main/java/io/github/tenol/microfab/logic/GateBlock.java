@@ -34,7 +34,7 @@ public final class GateBlock extends Block {
         builder.add(FACING,POWERED);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context){
-        return defaultBlockState().setValue(FACING,context.getHorizontalDirection().getOpposite());
+        return defaultBlockState().setValue(FACING,context.getHorizontalDirection());
     }
     @Override protected VoxelShape getShape(BlockState state,BlockGetter level,BlockPos pos,CollisionContext context){
         return SHAPE;
