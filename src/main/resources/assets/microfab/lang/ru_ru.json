@@ -90,5 +90,6 @@
   "block.microfab.xor3_gate": "3XOR",
   "block.microfab.xnor3_gate": "3XNOR",
   "block.microfab.not_gate": "NOT",
-  "block.microfab.buf_gate": "BUF"
+  "block.microfab.buf_gate": "BUF",
+  "block.microfab.dff_gate": "DFF"
 }

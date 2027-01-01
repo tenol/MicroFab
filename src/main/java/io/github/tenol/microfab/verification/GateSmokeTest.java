@@ -134,4 +134,64 @@ public class GateSmokeTest {
         });
     }
 
+    private static void dff(GameTestHelper h,BlockPos pos){
+        h.setBlock(pos.below(),Blocks.STONE);
+        h.setBlock(pos,GateRegistry.DFF.get().defaultBlockState().setValue(GateBlock.FACING,Direction.EAST));
+    }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void dffPulseCapture(GameTestHelper h){
+        BlockPos pos=new BlockPos(5,2,4);
+        dff(h,pos);
+        var gate=GateRegistry.DFF.get();
+        for(Direction front:Direction.Plane.HORIZONTAL){
+            var state=gate.defaultBlockState().setValue(GateBlock.FACING,front).setValue(GateBlock.POWERED,true);
+            for(Direction side:Direction.values()){
+                boolean port=side==front||side==front.getOpposite()||side==front.getCounterClockWise();
+                h.assertTrue(gate.canConnectRedstone(state,h.getLevel(),h.absolutePos(pos),side.getOpposite())==port,"DFF port");
+                h.assertTrue(state.getSignal(h.getLevel(),h.absolutePos(pos),side.getOpposite())==(side==front?15:0),"DFF output face");
+            }
+        }
+        var q=wire(h,pos.east());
+        h.runAfterDelay(5,()->{source(h,pos.west(),7);source(h,pos.north(),10);});
+        h.runAfterDelay(6,()->{
+            h.assertTrue(q.part(0).power()==0,"DFF changed Q too early");
+            h.setBlock(pos.west(),Blocks.AIR);h.setBlock(pos.north(),Blocks.AIR);
+        });
+        h.runAfterDelay(7,()->h.assertTrue(q.part(0).power()==15,"DFF lost captured D after CLK and D fell"));
+        h.runAfterDelay(10,()->source(h,pos.north(),15));
+        h.runAfterDelay(11,()->h.assertTrue(q.part(0).power()==15,"DFF cleared too early"));
+        h.runAfterDelay(12,()->{
+            h.assertTrue(q.part(0).power()==0,"DFF failed to capture low D");
+            source(h,pos.west(),15);
+        });
+        h.runAfterDelay(14,()->{
+            h.assertTrue(q.part(0).power()==0,"DFF transparent while CLK high");
+            h.setBlock(pos.north(),Blocks.AIR);
+        });
+        h.runAfterDelay(16,()->source(h,pos.north(),15));
+        h.runAfterDelay(17,()->h.assertTrue(q.part(0).power()==0,"DFF next edge changed Q too early"));
+        h.runAfterDelay(18,()->{h.assertTrue(q.part(0).power()==15,"DFF next edge failed");h.succeed();});
+    }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void dffSharedClock(GameTestHelper h){
+        BlockPos a=new BlockPos(4,2,3),b=new BlockPos(15,2,3);
+        dff(h,a);dff(h,b);
+        var aq=wire(h,a.east());var bq=wire(h,b.east());
+        for(int x=6;x<14;x++){
+            BlockPos p=new BlockPos(x,2,3);
+            h.setBlock(p.below(),Blocks.STONE);h.setBlock(p,WireRegistry.BLOCK.get());
+            WiringEntity e=h.getBlockEntity(p);
+            h.assertTrue(e.add(0,null,true),"Bus placement failed");
+        }
+        var bd=wire(h,b.west());
+        h.runAfterDelay(5,()->{source(h,a.west(),15);source(h,a.north(),15);source(h,b.north(),15);});
+        h.runAfterDelay(6,()->h.assertTrue(aq.part(0).power()==0&&bq.part(0).power()==0,"DFF Q early"));
+        h.runAfterDelay(7,()->{
+            h.assertTrue(aq.part(0).power()==15&&bd.part(0).power()==15&&bq.part(0).power()==0,"First edge raced through DFF chain");
+            h.setBlock(a.west(),Blocks.AIR);h.setBlock(a.north(),Blocks.AIR);h.setBlock(b.north(),Blocks.AIR);
+        });
+        h.runAfterDelay(10,()->{source(h,a.north(),15);source(h,b.north(),15);});
+        h.runAfterDelay(11,()->h.assertTrue(aq.part(0).power()==15&&bq.part(0).power()==0,"Second edge early"));
+        h.runAfterDelay(12,()->{h.assertTrue(aq.part(0).power()==0&&bq.part(0).power()==15,"DFF chain failed on second edge");h.succeed();});
+    }
 }

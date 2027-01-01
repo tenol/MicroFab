@@ -168,3 +168,10 @@ Centered top-down gate icons with consistent margins in the inventory and JEI.
 ## 0.7.4 — Gate placement direction
 
 Newly placed gates face away from the placing player.
+
+## 0.8.0 — D flip-flop
+
+DFF plate: Q on the front, D at the rear, CLK on the left. Samples the
+settled D input on each rising CLK edge and publishes the captured bit one
+game tick later, even if D or CLK has since changed. Q and clock/capture
+state persist across saves. No new combinational gate delays.

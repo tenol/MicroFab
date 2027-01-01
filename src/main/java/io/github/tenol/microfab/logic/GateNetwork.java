@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class GateNetwork {
     private static final Map<ServerLevel,Set<BlockPos>> DIRTY=new WeakHashMap<>();
     private static final Map<ServerLevel,Map<BlockPos,Transition>> PENDING=new WeakHashMap<>();
-    private record Transition(GateBlock gate,Direction facing,boolean powered){}
+    private record Transition(Block gate,Direction facing,boolean powered){}
     private GateNetwork(){}
     public static void mark(ServerLevel level,BlockPos pos){
         DIRTY.computeIfAbsent(level,l->new LinkedHashSet<>()).add(pos.immutable());
@@ -23,6 +23,11 @@ public final class GateNetwork {
     public static void cancel(ServerLevel level,BlockPos pos){
         Set<BlockPos> dirty=DIRTY.get(level);if(dirty!=null)dirty.remove(pos);
         Map<BlockPos,Transition> pending=PENDING.get(level);if(pending!=null)pending.remove(pos);
+    }
+    /** The persistent DFF tick publishes a previously captured bit in the common batch. */
+    static void publishCaptured(ServerLevel level,BlockPos pos,DffBlock gate,BlockState state){
+        PENDING.computeIfAbsent(level,l->new LinkedHashMap<>()).put(pos.immutable(),
+                new Transition(gate,state.getValue(GateBlock.FACING),state.getValue(DffBlock.CAPTURED)==2));
     }
     /** Publish the values sampled on the previous tick, before settling the wire networks. */
     public static void apply(ServerLevel level){
@@ -33,10 +38,14 @@ public final class GateNetwork {
             if(!level.hasChunkAt(pos))continue;
             BlockState state=level.getBlockState(pos);
             if(!state.is(next.gate)||state.getValue(GateBlock.FACING)!=next.facing)continue;
-            if(state.getValue(GateBlock.POWERED)!=next.powered){
-                level.setBlock(pos,state.setValue(GateBlock.POWERED,next.powered),Block.UPDATE_ALL);
-                level.updateNeighborsAt(pos.relative(next.facing),next.gate);
+            boolean changed=state.getValue(GateBlock.POWERED)!=next.powered;
+            BlockState result=state.setValue(GateBlock.POWERED,next.powered);
+            if(next.gate instanceof DffBlock){
+                if(state.getValue(DffBlock.CAPTURED)==0)continue;
+                result=result.setValue(DffBlock.CAPTURED,0);
             }
+            if(result!=state)level.setBlock(pos,result,changed?Block.UPDATE_ALL:Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+            if(changed)level.updateNeighborsAt(pos.relative(next.facing),next.gate);
         }
     }
     /** After wire/bus propagation, take a snapshot of every changed gate's inputs. */
@@ -47,6 +56,7 @@ public final class GateNetwork {
         for(BlockPos pos:dirty){
             if(!level.hasChunkAt(pos))continue;
             BlockState state=level.getBlockState(pos);
+            if(state.getBlock() instanceof DffBlock dff){dff.sample(level,pos,state);continue;}
             if(!(state.getBlock() instanceof GateBlock gate))continue;
             boolean powered=gate.output(level,pos,state);
             if(powered!=state.getValue(GateBlock.POWERED)){

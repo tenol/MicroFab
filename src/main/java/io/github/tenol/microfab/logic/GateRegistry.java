@@ -25,9 +25,14 @@ public final class GateRegistry {
             ICONS.put(kind,ITEMS.registerSimpleBlockItem(gate));
         }
     }
+    public static final DeferredBlock<DffBlock> DFF=BLOCKS.registerBlock("dff_gate",DffBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_STONE_SLAB).noOcclusion()
+                    .isRedstoneConductor((s,l,p)->false));
+    private static final DeferredItem<?> DFF_ITEM=ITEMS.registerSimpleBlockItem(DFF);
     public static GateBlock gate(GateKind kind){return GATES.get(kind).get();}
     public static void register(IEventBus bus){BLOCKS.register(bus);ITEMS.register(bus);}
     public static void creative(CreativeModeTab.Output output){
         for(GateKind kind:GateKind.values())output.accept(ICONS.get(kind).get());
+        output.accept(DFF_ITEM.get());
     }
 }

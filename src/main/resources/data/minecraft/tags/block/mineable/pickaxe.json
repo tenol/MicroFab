@@ -17,6 +17,7 @@
     "microfab:xor3_gate",
     "microfab:xnor3_gate",
     "microfab:not_gate",
-    "microfab:buf_gate"
+    "microfab:buf_gate",
+    "microfab:dff_gate"
   ]
 }
