@@ -60,6 +60,7 @@ public class SvSmokeTest {
         h.assertTrue(code.contains("(north | west)")&&code.contains("assign east = n"),"OR network missing");
         h.assertTrue(code.contains("always_ff @(posedge")&&code.contains(" ^ ")&&code.contains("or posedge"),"Flip-flop HDL missing");
         h.assertTrue(code.contains(" & ~")&&code.contains("else if"),"Reset priority missing");
+        h.assertTrue(SvImportValidator.validate(code).isEmpty(),"Generated HDL rejected: "+SvImportValidator.validate(code));
         var first=new ItemStack(MicroFab.SV_SHEET.get());first.set(MicroFab.SV_SOURCE.get(),new SvSource(code));
         first.set(DataComponents.CUSTOM_NAME,Component.literal("same"));
         var second=first.copy();second.set(MicroFab.SV_SOURCE.get(),new SvSource("module main(); endmodule"));
@@ -78,6 +79,35 @@ public class SvSmokeTest {
         h.assertTrue(level.getEntitiesOfClass(ItemEntity.class,new AABB(h.absolutePos(gen)).inflate(2)).stream()
                 .anyMatch(item->item.getItem().is(MicroFab.SV_GENERATOR_ITEM.get())),"Generator did not drop");
         clear(h,2,15,2,8);h.succeed();
+    }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void svImport(GameTestHelper h){
+        String[] good={
+            "module main(); endmodule",
+            "module main(input wire north,output wire south); logic [3:0] q; always_ff @(posedge north) q <= q+1; assign south=q[0]; endmodule",
+            "module main(input wire north,input wire east,output wire south); logic [3:0] q; always_ff @(posedge north or posedge east) if(east) q<=4'd0; else q<=q+1; assign south=q[0]; endmodule",
+            "module main(input wire north,output wire south); wire [1:0] v; assign v[0]=north; assign v[1]=v[0]; assign south=v[1]; endmodule",
+            "module main(input wire north_red,output logic north_white); always_comb if(north_red) north_white=1'b0; else north_white=1'b1; endmodule"
+        };
+        String[] bad={
+            "module wrong(); endmodule",
+            "module main(input wire foo); endmodule",
+            "module main(input wire north,output wire north_red); endmodule",
+            "module main(input wire [1:0] north); endmodule",
+            "module main(input wire north,output wire north); endmodule",
+            "module main(output wire south); endmodule",
+            "module main(input wire north,output wire south); assign south=north; assign south=1'b0; endmodule",
+            "module main(input wire north,output logic south); always_comb if(north) south=1'b1; endmodule",
+            "module main(output wire south); wire a,b; assign a=~b; assign b=~a; assign south=a; endmodule",
+            "module main(output wire south); assign south=~south; endmodule",
+            "module main(input wire north,output logic south); wire r; assign r=~south; always_ff @(posedge north or posedge r) if(r) south<=1'b0; else south<=1'b1; endmodule",
+            "module main(); initial #5; endmodule",
+            "module main(output wire south); assign south=1'bx; endmodule",
+            "module main(); endmodule module extra(); endmodule"
+        };
+        for(String sv:good)h.assertTrue(SvImportValidator.validate(sv).isEmpty(),"Valid HDL rejected: "+sv+" "+SvImportValidator.validate(sv));
+        for(String sv:bad)h.assertTrue(!SvImportValidator.validate(sv).isEmpty(),"Invalid HDL accepted: "+sv);
+        h.succeed();
     }
     @GameTest(template="wiring_test",timeoutTicks=40)
     public static void svCycle(GameTestHelper h){

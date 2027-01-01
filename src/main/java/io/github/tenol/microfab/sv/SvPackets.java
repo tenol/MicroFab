@@ -19,6 +19,13 @@ public final class SvPackets {
                 ByteBufCodecs.VAR_INT,Request::menu,ByteBufCodecs.stringUtf8(64),Request::name,Request::new);
         @Override public Type<Request> type(){return TYPE;}
     }
+    public record ImportRequest(int menu,String name,String source) implements CustomPacketPayload{
+        public static final Type<ImportRequest> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(MicroFab.MOD_ID,"sv_import"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,ImportRequest> CODEC=StreamCodec.composite(
+                ByteBufCodecs.VAR_INT,ImportRequest::menu,ByteBufCodecs.stringUtf8(64),ImportRequest::name,
+                ByteBufCodecs.stringUtf8(SvCompiler.MAX_SOURCE),ImportRequest::source,ImportRequest::new);
+        @Override public Type<ImportRequest> type(){return TYPE;}
+    }
     public record Reply(int menu,boolean success,List<Component> lines) implements CustomPacketPayload{
         public static final Type<Reply> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(MicroFab.MOD_ID,"sv_reply"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Reply> CODEC=StreamCodec.composite(
@@ -31,6 +38,10 @@ public final class SvPackets {
         registrar.playToServer(Request.TYPE,Request.CODEC,(p,ctx)->{
             if(ctx.player() instanceof ServerPlayer player&&player.containerMenu instanceof GeneratorMenu menu&&menu.containerId==p.menu())
                 menu.compile(player,p.name());
+        });
+        registrar.playToServer(ImportRequest.TYPE,ImportRequest.CODEC,(p,ctx)->{
+            if(ctx.player() instanceof ServerPlayer player&&player.containerMenu instanceof GeneratorMenu menu&&menu.containerId==p.menu())
+                menu.importSource(player,p.name(),p.source());
         });
         registrar.playToClient(Reply.TYPE,Reply.CODEC,(p,ctx)->{
             if(ctx.player().containerMenu instanceof GeneratorMenu menu&&menu.containerId==p.menu())menu.receive(p.success(),p.lines());

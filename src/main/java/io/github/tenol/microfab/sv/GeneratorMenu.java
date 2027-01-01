@@ -35,22 +35,35 @@ public final class GeneratorMenu extends AbstractContainerMenu {
     private void reply(ServerPlayer p,boolean ok,List<Component> lines){
         PacketDistributor.sendToPlayer(p,new SvPackets.Reply(containerId,ok,lines));
     }
-    public void compile(ServerPlayer player,String project){
-        if(level==null||!stillValid(player))return;
+    private String begin(ServerPlayer player,String project){
+        if(level==null||!stillValid(player))return null;
         // Limit repeated expensive server requests; never trust the client's text or menu ID.
         long now=level.getGameTime();
         if(lastCompile!=Long.MIN_VALUE&&now-lastCompile<10){
-            reply(player,false,List.of(Component.translatable("gui.microfab.sv.wait")));return;
+            reply(player,false,List.of(Component.translatable("gui.microfab.sv.wait")));return null;
         }
         lastCompile=now;
         String name=project.strip();
         if(name.isBlank()||name.length()>64||name.codePoints().anyMatch(Character::isISOControl)){
-            reply(player,false,List.of(Component.translatable("gui.microfab.sv.invalid_name")));return;
+            reply(player,false,List.of(Component.translatable("gui.microfab.sv.invalid_name")));return null;
         }
+        return name;
+    }
+    public void compile(ServerPlayer player,String project){
+        String name=begin(player,project);if(name==null)return;
         SvCompiler.Result result=SvCompiler.compile(level,pos);
         if(!result.success()){reply(player,false,result.errors());return;}
+        giveSheet(player,name,result.source());
+    }
+    public void importSource(ServerPlayer player,String project,String source){
+        String name=begin(player,project);if(name==null)return;
+        List<Component> errors=SvImportValidator.validate(source);
+        if(!errors.isEmpty()){reply(player,false,errors);return;}
+        giveSheet(player,name,source);
+    }
+    private void giveSheet(ServerPlayer player,String name,String source){
         ItemStack sheet=new ItemStack(MicroFab.SV_SHEET.get());
-        sheet.set(MicroFab.SV_SOURCE.get(),new SvSource(result.source()));
+        sheet.set(MicroFab.SV_SOURCE.get(),new SvSource(source));
         sheet.set(DataComponents.CUSTOM_NAME,Component.literal(name));
         if(!player.getInventory().add(sheet)){
             reply(player,false,List.of(Component.translatable("gui.microfab.sv.inventory_full")));return;

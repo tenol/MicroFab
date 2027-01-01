@@ -211,3 +211,7 @@ Wires no longer transmit through passive support blocks. Bare wire is a 2-by-1 u
 ## 0.10.2 — Client-side SV export
 
 Right-click a SystemVerilog sheet to read its source and export UTF-8 HDL to the local game directory under microfab/exports. Existing files are never overwritten; Copy Code is a disabled placeholder.
+
+## 0.10.3 — SystemVerilog import
+
+In the generator, enter a UTF-8 filename (with or without .sv) from the client's microfab/imports folder and select Import. The server verifies the source before issuing a sheet. The supported subset is one ANSI module main with scalar side/channel ports, declarations, continuous assignments, complete always_comb and positive-edge always_ff with optional priority asynchronous controls, bounded fixed vectors and expressions. Other constructs, multiple drivers, undriven signals, latches and combinational feedback are rejected. This is intentionally not a general SystemVerilog compiler.
