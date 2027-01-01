@@ -134,3 +134,7 @@ Wire junction sides no longer display end contacts.
 ## 0.6.1 — Bus markings follow connections
 
 Bus junction markings show only connected directions, not an unconditional cross.
+
+## 0.6.2 — Neutral universal bus
+
+Universal bus top is solid gray with no stripe; occupied channels lighten it.
