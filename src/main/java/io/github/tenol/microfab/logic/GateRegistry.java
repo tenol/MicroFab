@@ -1,0 +1,33 @@
+package io.github.tenol.microfab.logic;
+
+import io.github.tenol.microfab.MicroFab;
+import java.util.EnumMap;
+import java.util.Map;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class GateRegistry {
+    private static final DeferredRegister.Blocks BLOCKS=DeferredRegister.createBlocks(MicroFab.MOD_ID);
+    private static final DeferredRegister.Items ITEMS=DeferredRegister.createItems(MicroFab.MOD_ID);
+    private static final Map<GateKind,DeferredBlock<GateBlock>> GATES=new EnumMap<>(GateKind.class);
+    private static final Map<GateKind,DeferredItem<?>> ICONS=new EnumMap<>(GateKind.class);
+    static {
+        for(GateKind kind:GateKind.values()){
+            var gate=BLOCKS.registerBlock(kind.id(),p->new GateBlock(p,kind),
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_STONE_SLAB).noOcclusion()
+                            .isRedstoneConductor((s,l,p)->false));
+            GATES.put(kind,gate);
+            ICONS.put(kind,ITEMS.registerSimpleBlockItem(gate));
+        }
+    }
+    public static GateBlock gate(GateKind kind){return GATES.get(kind).get();}
+    public static void register(IEventBus bus){BLOCKS.register(bus);ITEMS.register(bus);}
+    public static void creative(CreativeModeTab.Output output){
+        for(GateKind kind:GateKind.values())output.accept(ICONS.get(kind).get());
+    }
+}

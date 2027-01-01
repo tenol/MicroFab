@@ -142,3 +142,11 @@ Universal bus top is solid gray with no stripe; occupied channels lighten it.
 ## 0.6.3 — Inner corner geometry
 
 Perpendicular connected arms meet without overlapping volumes or duplicate junction faces.
+
+## 0.7.0 — Digital logic gates
+
+AND, NAND, OR, NOR, XOR, XNOR, their three-input variants, NOT and BUF.
+Half-block smooth-stone plates with directional schematic symbols. Left/right
+inputs, a rear input on three-input gates, and rear-only inputs for NOT/BUF.
+Front output is 0 or 15; any nonzero input is logical one. Two game ticks
+of propagation delay. Recipes, loot and creative entries for all gates.

@@ -1,6 +1,7 @@
 package io.github.tenol.microfab;
 
 import io.github.tenol.microfab.wiring.WireRegistry;
+import io.github.tenol.microfab.logic.GateRegistry;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
 import io.github.tenol.microfab.czochralski.*;
@@ -117,6 +118,7 @@ public final class MicroFab {
                         output.accept(CRYSTAL_PANEL_ITEM.get());
                         output.accept(CRYSTAL_CORE_ITEM.get());
                         WireRegistry.creative(output);
+                        GateRegistry.creative(output);
                     }).build());
 
     private static BaseFlowingFluid.Properties reagentProperties() {
@@ -127,6 +129,7 @@ public final class MicroFab {
 
     public MicroFab(IEventBus modBus) {
         WireRegistry.register(modBus);
+        GateRegistry.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

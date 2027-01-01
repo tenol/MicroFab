@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "microfab:block/xor_gate"
+    },
+    "facing=east": {
+      "model": "microfab:block/xor_gate",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "microfab:block/xor_gate",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "microfab:block/xor_gate",
+      "y": 270
+    }
+  }
+}

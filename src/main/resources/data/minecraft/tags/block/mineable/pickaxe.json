@@ -3,6 +3,20 @@
   "values": [
     "microfab:reactor_access_panel",
     "microfab:czochralski_access_panel",
-    "microfab:czochralski_core"
+    "microfab:czochralski_core",
+    "microfab:and_gate",
+    "microfab:nand_gate",
+    "microfab:or_gate",
+    "microfab:nor_gate",
+    "microfab:xor_gate",
+    "microfab:xnor_gate",
+    "microfab:and3_gate",
+    "microfab:nand3_gate",
+    "microfab:or3_gate",
+    "microfab:nor3_gate",
+    "microfab:xor3_gate",
+    "microfab:xnor3_gate",
+    "microfab:not_gate",
+    "microfab:buf_gate"
   ]
 }

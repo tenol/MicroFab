@@ -76,5 +76,19 @@
   "item.microfab.brown_bus": "Коричневая шина",
   "item.microfab.green_bus": "Зелёная шина",
   "item.microfab.red_bus": "Красная шина",
-  "item.microfab.black_bus": "Чёрная шина"
+  "item.microfab.black_bus": "Чёрная шина",
+  "block.microfab.and_gate": "AND",
+  "block.microfab.nand_gate": "NAND",
+  "block.microfab.or_gate": "OR",
+  "block.microfab.nor_gate": "NOR",
+  "block.microfab.xor_gate": "XOR",
+  "block.microfab.xnor_gate": "XNOR",
+  "block.microfab.and3_gate": "3AND",
+  "block.microfab.nand3_gate": "3NAND",
+  "block.microfab.or3_gate": "3OR",
+  "block.microfab.nor3_gate": "3NOR",
+  "block.microfab.xor3_gate": "3XOR",
+  "block.microfab.xnor3_gate": "3XNOR",
+  "block.microfab.not_gate": "NOT",
+  "block.microfab.buf_gate": "BUF"
 }
