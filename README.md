@@ -160,3 +160,7 @@ tick; distance, wire/bus transitions and direct gate connections add no extra ti
 ## 0.7.2 — Gate symbols
 
 Precisely centered, symmetric 64×64 schematic artwork with consistent strokes and aligned ports.
+
+## 0.7.3 — Gate item icons
+
+Centered top-down gate icons with consistent margins in the inventory and JEI.
