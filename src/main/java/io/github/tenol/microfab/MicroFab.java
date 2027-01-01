@@ -2,6 +2,8 @@ package io.github.tenol.microfab;
 
 import io.github.tenol.microfab.wiring.WireRegistry;
 import io.github.tenol.microfab.logic.GateRegistry;
+import io.github.tenol.microfab.platform.PlatformBlock;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
 import io.github.tenol.microfab.reactor.ReactorPanelBlock;
 import io.github.tenol.microfab.czochralski.*;
@@ -52,6 +54,10 @@ public final class MicroFab {
 
     public static final DeferredHolder<MenuType<?>, MenuType<CrystalMenu>> CRYSTAL_MENU =
             MENUS.register("czochralski", () -> new MenuType<>(CrystalMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredBlock<PlatformBlock> PLATFORM = BLOCKS.registerBlock("platform_block", PlatformBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.POLISHED_ANDESITE)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<?> PLATFORM_ITEM = ITEMS.registerSimpleBlockItem(PLATFORM);
     public static final DeferredItem<Item> MONOCRYSTALLINE_INGOT = ITEMS.registerSimpleItem("monocrystalline_ingot");
     public static final DeferredItem<Item> RAW_SILICON_WAFER = ITEMS.registerSimpleItem("raw_silicon_wafer");
     public static final DeferredItem<Item> CLEANED_SILICON_WAFER = ITEMS.registerSimpleItem("cleaned_silicon_wafer");
@@ -119,6 +125,7 @@ public final class MicroFab {
                         output.accept(CRYSTAL_CORE_ITEM.get());
                         WireRegistry.creative(output);
                         GateRegistry.creative(output);
+                        output.accept(PLATFORM_ITEM.get());
                     }).build());
 
     private static BaseFlowingFluid.Properties reagentProperties() {
@@ -137,6 +144,7 @@ public final class MicroFab {
         FLUIDS.register(modBus);
         MENUS.register(modBus);
         TABS.register(modBus);
+        modBus.addListener((RegisterTicketControllersEvent event)->event.register(PlatformBlock.TICKETS));
         modBus.addListener(this::setup);
         modBus.addListener(this::registerCapabilities);
     }

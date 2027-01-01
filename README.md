@@ -183,3 +183,7 @@ TFF, DFF-R, and two-block DFF-RS. Asynchronous active-high reset/set, reset prio
 ## 0.8.2 — Gate connectivity and item model
 
 Fixed DFF-RS inventory UVs and restricted logic slab terminals to floor-mounted wires.
+
+## 0.9.0 — Circuit platform
+
+Platform blocks form a continuous outlined area, allow one block per world column and keep their chunks ticking using persistent NeoForge tickets.

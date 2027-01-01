@@ -21,6 +21,7 @@
     "microfab:dff_gate",
     "microfab:tff_gate",
     "microfab:dff_r_gate",
-    "microfab:dff_rs_gate"
+    "microfab:dff_rs_gate",
+    "microfab:platform_block"
   ]
 }

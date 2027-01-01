@@ -94,5 +94,6 @@
   "block.microfab.dff_gate": "DFF",
   "block.microfab.tff_gate": "T Flip-Flop (TFF)",
   "block.microfab.dff_r_gate": "D Flip-Flop with Reset (DFF-R)",
-  "block.microfab.dff_rs_gate": "D Flip-Flop with Set and Reset (DFF-RS)"
+  "block.microfab.dff_rs_gate": "D Flip-Flop with Set and Reset (DFF-RS)",
+  "block.microfab.platform_block": "Platform Block"
 }
