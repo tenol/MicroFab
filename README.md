@@ -130,3 +130,7 @@ do not interact directly with vanilla redstone. Universal bus: four white
 wires and paper; dye a universal bus to choose its jacket. Dimensions:
 6×4 pixels, muted gray body, central color stripe and no red end contact.
 Wire junction sides no longer display end contacts.
+
+## 0.6.1 — Bus markings follow connections
+
+Bus junction markings show only connected directions, not an unconditional cross.

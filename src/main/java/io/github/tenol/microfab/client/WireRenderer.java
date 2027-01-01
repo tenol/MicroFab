@@ -100,6 +100,10 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
             }
             along=straight;
         }
+        if(bus&&along==null&&normal==mount){
+            busJunction(c,pose,sprite,box,connections,face,light,overlay,v);
+            return;
+        }
         float widthPx=bus?6:3,sideRow=widthPx,endRow=bus?10:5,centerX=bus?8:4;
         for(int i=0;i<4;i++){
             float u,t;
@@ -128,11 +132,43 @@ public final class WireRenderer implements BlockEntityRenderer<WiringEntity> {
                     u=longitudinal(v,i,length,box);t=sideRow+depth(v,i,outward,box); // side strip
                 }
             }
-            float atlasU=sprite.getU0()+(sprite.getU1()-sprite.getU0())*u/16;
-            float atlasV=sprite.getV0()+(sprite.getV1()-sprite.getV0())*t/16;
-            c.addVertex(pose,v[3*i],v[3*i+1],v[3*i+2]).setColor(0xFFFFFFFF)
-                    .setUv(atlasU,atlasV).setOverlay(overlay).setLight(light)
-                    .setNormal(pose,face.getStepX(),face.getStepY(),face.getStepZ());
+            vertex(c,pose,sprite,face,light,overlay,v[3*i],v[3*i+1],v[3*i+2],u,t);
         }
+    }
+    private static boolean connected(int mask,Direction.Axis axis,boolean positive){
+        for(Direction d:Direction.values())
+            if(d.getAxis()==axis&&(d.getAxisDirection()==Direction.AxisDirection.POSITIVE)==positive)
+                return (mask&(1<<d.get3DDataValue()))!=0;
+        return false;
+    }
+    /** The 6x6 pad is nine 2x2 patches; erase only unused arms of the atlas cross. */
+    private static void busJunction(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite s,AABB box,
+                                    int connections,Direction face,int light,int overlay,float[] v){
+        var mount=face.getAxis();
+        var a=mount==Direction.Axis.X?Direction.Axis.Y:Direction.Axis.X;
+        var b=otherAxis(mount,a);
+        for(int ia=0;ia<3;ia++)for(int ib=0;ib<3;ib++){
+            boolean missingA=ia!=1&&ib==1&&!connected(connections,a,ia==2);
+            boolean missingB=ib!=1&&ia==1&&!connected(connections,b,ib==2);
+            for(int i=0;i<4;i++){
+                float da=local(v,i,a,box)==0?0:2,db=local(v,i,b,box)==0?0:2;
+                float u=8+ia*2+da,t=10+ib*2+db;
+                // The two unmarked rows of the top strip provide an edge and
+                // neutral interior for any side where there is no connection.
+                if(missingA){u=6+db;t=ia==0?da:2-da;}
+                if(missingB){u=6+da;t=ib==0?db:2-db;}
+                float[] xyz={v[3*i],v[3*i+1],v[3*i+2]};
+                xyz[a.ordinal()]=min(box,a)+(2*ia+da)/16;
+                xyz[b.ordinal()]=min(box,b)+(2*ib+db)/16;
+                vertex(c,pose,s,face,light,overlay,xyz[0],xyz[1],xyz[2],u,t);
+            }
+        }
+    }
+    private static void vertex(VertexConsumer c,PoseStack.Pose pose,TextureAtlasSprite sprite,Direction face,
+                               int light,int overlay,float x,float y,float z,float u,float t){
+        float atlasU=sprite.getU0()+(sprite.getU1()-sprite.getU0())*u/16;
+        float atlasV=sprite.getV0()+(sprite.getV1()-sprite.getV0())*t/16;
+        c.addVertex(pose,x,y,z).setColor(0xFFFFFFFF).setUv(atlasU,atlasV).setOverlay(overlay).setLight(light)
+                .setNormal(pose,face.getStepX(),face.getStepY(),face.getStepZ());
     }
 }
