@@ -234,3 +234,6 @@ The Czochralski core renders its rotating shafts directly. Burners are heat sour
 - Whole-bus ports pass all 16 channels bidirectionally with no loss; SV export infers each pin direction from internal drivers.
 - Scalar wires attach to the internal face of the I/O block only.
 - MUX/DEMUX support 1–4 address bits (2–16 channels), configurable in their GUI.
+
+## 0.11.2 — Whole-bus terminal fix
+- Full-bus I/O accepts a bus only on its inward face and no longer bridges to the exterior. SV pin inference is unchanged.

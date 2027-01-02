@@ -96,10 +96,8 @@ public final class WireNetwork {
                         // Otherwise a loop of two cables connected by dust could keep stale power.
                         if(s.getBlock() instanceof IoBlock){
                             if(IoBlock.fullBus(s)){
-                                for(Direction side:new Direction[]{IoBlock.inside(s),IoBlock.inside(s).getOpposite()}){
-                                    BlockPos next=pos.relative(side);WiringEntity w=entity(next);
-                                    if(w!=null&&w.part(0)!=null)start(new Part(next,0),w.part(0));
-                                }
+                                BlockPos next=pos.relative(IoBlock.inside(s));WiringEntity w=entity(next);
+                                if(w!=null&&w.part(0)!=null)start(new Part(next,0),w.part(0));
                             }else portComponent(pos);
                         }
                         else if(s.is(Blocks.REDSTONE_WIRE))
@@ -135,16 +133,10 @@ public final class WireNetwork {
                                     scan.direct=Math.max(scan.direct,chip.output(d.getOpposite(),p.bus()?n.channel+1:0));
                             }else if(state.getBlock() instanceof IoBlock){
                                 Direction face=d.getOpposite();
-                                if(IoBlock.accepts(state,face,p,n.channel)){
-                                    if(IoBlock.fullBus(state)){
-                                        // A whole-bus port is a passive channel-preserving bridge.
-                                        BlockPos far=neighbor.relative(d);WiringEntity w=entity(far);
-                                        if(w!=null&&w.part(0)!=null&&w.part(0).bus())
-                                            scan.add(new Part(far,0,n.channel),0);
-                                    }else{
-                                        Component port=portComponent(neighbor);
-                                        if(face==IoBlock.output(state))scan.ports.put(port,0);
-                                    }
+                                // Whole-bus I/O is a passive endpoint for SV export, not a bridge.
+                                if(!IoBlock.fullBus(state)&&IoBlock.accepts(state,face,p,n.channel)){
+                                    Component port=portComponent(neighbor);
+                                    if(face==IoBlock.output(state))scan.ports.put(port,0);
                                 }
                             }else if(!p.bus())scan.merge(external(neighbor,d,true,p.color()),0);
                         }

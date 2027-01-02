@@ -1,6 +1,7 @@
 package io.github.tenol.microfab.verification;
 
 import io.github.tenol.microfab.MicroFab;
+import io.github.tenol.microfab.logic.GateBlock;
 import io.github.tenol.microfab.port.IoBlock;
 import io.github.tenol.microfab.wiring.*;
 import net.minecraft.core.BlockPos;
@@ -82,6 +83,11 @@ public class IoSmokeTest {
         h.assertTrue(io.configure(level,p,IoBlock.FULL_BUS,true),"Cannot configure whole bus");
         h.assertTrue(!level.getBlockState(p).getValue(IoBlock.OUTPUT),"Whole bus must be passive");
         h.assertTrue(io.placementState(level,h.absolutePos(port.north()),Direction.WEST)==null,"Whole-bus side is not exclusive");
+        for(Direction facing:Direction.Plane.HORIZONTAL){
+            var full=level.getBlockState(p).setValue(GateBlock.FACING,facing);
+            for(Direction side:Direction.values())
+                h.assertTrue(IoBlock.accepts(full,side,new WirePart(null,true),0)==(side==facing.getOpposite()),"Wrong full bus face "+facing+" / "+side);
+        }
         var left=wire(h,port.west(),null,true);var right=wire(h,port.east(),null,true);
         var red=wire(h,port.west(2),DyeColor.RED,false);var blue=wire(h,port.east(2),DyeColor.BLUE,false);
         int r=DyeColor.RED.getId(),b=DyeColor.BLUE.getId();
@@ -92,7 +98,9 @@ public class IoSmokeTest {
             h.setBlock(port.east(3),Blocks.TARGET.defaultBlockState().setValue(BlockStateProperties.POWER,12));
         });
         h.runAfterDelay(4,()->{
-            h.assertTrue(left.part(0).power(r)==9&&right.part(0).power(r)==9&&left.part(0).power(b)==12&&right.part(0).power(b)==12,"Whole bus did not pass both directions: "+left.part(0).power(r)+","+right.part(0).power(r)+","+left.part(0).power(b)+","+right.part(0).power(b)+" src="+red.part(0).power()+","+blue.part(0).power());
+            h.assertTrue(left.part(0).power(r)==9&&right.part(0).power(r)==0&&left.part(0).power(b)==0&&right.part(0).power(b)==12,"Whole bus bridged the front and back");
+            h.assertTrue((left.part(0).connections & (1<<Direction.EAST.get3DDataValue()))==0,"Front bus visually connected");
+            h.assertTrue((right.part(0).connections & (1<<Direction.WEST.get3DDataValue()))!=0,"Rear bus not visually connected");
             h.assertTrue(left.part(0).power(0)==0&&right.part(0).power(0)==0,"Whole bus mixed colors");
             h.setBlock(port.west(3),Blocks.AIR);h.setBlock(port.east(3),Blocks.AIR);
         });

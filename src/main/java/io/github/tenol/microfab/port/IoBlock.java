@@ -50,7 +50,7 @@ public final class IoBlock extends Block {
     public static boolean scalar(BlockState s,Direction face){return !fullBus(s)&&channel(s,face)==0;}
     /** Scalar wiring is allowed only at the inward terminal. A bus is allowed on the external bus face. */
     public static boolean accepts(BlockState s,Direction face,WirePart wire,int channel){
-        if(fullBus(s))return face.getAxis()==s.getValue(GateBlock.FACING).getAxis()&&wire.bus()&&wire.supports(channel);
+        if(fullBus(s))return face==inside(s)&&wire.bus()&&wire.supports(channel);
         if(face==inside(s))return !wire.bus()&&wire.supports(channel);
         if(face!=s.getValue(GateBlock.FACING))return false;
         int pin=s.getValue(CHANNEL);
