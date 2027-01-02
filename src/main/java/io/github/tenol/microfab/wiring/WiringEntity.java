@@ -51,6 +51,11 @@ public final class WiringEntity extends BlockEntity {
         if(count()==0) { level.removeBlock(worldPosition,false); return; }
         changedTopology();
     }
+    public boolean hasUnsupportedPart(){
+        if(level==null)return false;
+        for(int i=0;i<6;i++)if(parts[i]!=null&&!supported(level,worldPosition,i))return true;
+        return false;
+    }
     public void validateSupports(){
         if(level==null||level.isClientSide)return;
         for(int i=0;i<6;i++)if(parts[i]!=null&&!supported(level,worldPosition,i))removePart(i,true);

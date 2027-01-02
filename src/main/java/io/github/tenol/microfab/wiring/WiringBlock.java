@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -59,8 +60,16 @@ public final class WiringBlock extends BaseEntityBlock {
     }
     @Override protected void neighborChanged(BlockState state,Level level,BlockPos pos,Block block,BlockPos from,boolean moving){
         if(level instanceof ServerLevel server&&level.getBlockEntity(pos) instanceof WiringEntity e){
-            e.validateSupports();WireNetwork.markAround(server,pos);
+            // Defer support loss until bulk edits have had a chance to remove the wire
+            // itself. Direct block replacement has no loot; a remaining unsupported wire
+            // still drops normally on the following tick.
+            if(e.hasUnsupportedPart()&&!server.getBlockTicks().hasScheduledTick(pos,this))
+                server.scheduleTick(pos,this,1);
+            WireNetwork.markAround(server,pos);
         }
+    }
+    @Override protected void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
+        if(level.getBlockEntity(pos) instanceof WiringEntity e)e.validateSupports();
     }
     @Override protected void onRemove(BlockState state,Level level,BlockPos pos,BlockState replacement,boolean moving){
         if(!state.is(replacement.getBlock())&&level instanceof ServerLevel server){

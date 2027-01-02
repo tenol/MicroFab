@@ -219,3 +219,7 @@ In the generator, enter a UTF-8 filename (with or without .sv) from the client's
 ## 0.10.4 — Source viewer polish
 
 Removed the Copy Code placeholder. Export no longer retains mouse focus after activation.
+
+## 0.10.5 — Bulk wiring removal
+
+Support-loss checks are deferred by one game tick, so same-tick bulk block replacement can remove wiring without spawning item drops. Wires left without support still drop normally.

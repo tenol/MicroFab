@@ -287,11 +287,38 @@ public class WiringSmokeTest {
         h.assertTrue(e.count()==2 && player.getItemInHand(hand).isEmpty(),"Two surfaces must share a cell and consume two items");
         h.runAfterDelay(5,()->{
             h.setBlock(support,Blocks.AIR);
+        });
+        h.runAfterDelay(10,()->{
             h.assertTrue(e.count()==1 && e.part(Direction.EAST.get3DDataValue())!=null,"Removing floor must retain separate wall part");
             h.setBlock(target.east(),Blocks.AIR);
         });
-        h.runAfterDelay(10,()->{
+        h.runAfterDelay(15,()->{
             h.assertTrue(h.getBlockState(target).isAir(),"Unsupported wiring block stayed in the world");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void bulkRemovalNoDrops(GameTestHelper h){
+        BlockPos target=new BlockPos(4,3,4),remaining=target.offset(5,0,0);
+        put(h,target,FLOOR);
+        put(h,target,Direction.NORTH.get3DDataValue());
+        put(h,remaining,FLOOR);
+        var level=h.getLevel();
+        var area=new net.minecraft.world.phys.AABB(h.absolutePos(target)).inflate(1.0);
+        h.runAfterDelay(2,()->{
+            // Simulate a region replacement that clears supports before multipart blocks.
+            h.setBlock(target.below(),Blocks.AIR);
+            h.setBlock(target.north(),Blocks.AIR);
+            h.setBlock(target,Blocks.AIR);
+            h.setBlock(remaining.below(),Blocks.AIR);
+        });
+        h.runAfterDelay(8,()->{
+            h.assertTrue(h.getBlockState(target).isAir(),"Bulk removal retained wire");
+            h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area).isEmpty(),"Bulk removal dropped wires");
+            h.assertTrue(h.getBlockState(remaining).isAir(),"Unsupported wire stayed");
+            var single=new net.minecraft.world.phys.AABB(h.absolutePos(remaining)).inflate(1);
+            h.assertTrue(!level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,single).isEmpty(),"Ordinary support loss did not drop wire");
             h.succeed();
         });
     }
