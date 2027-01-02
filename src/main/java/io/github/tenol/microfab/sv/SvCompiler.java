@@ -59,7 +59,8 @@ public final class SvCompiler {
     private final List<String> instances=new ArrayList<>();
     private final Map<String,Assignment> assignments=new LinkedHashMap<>();
     private final Map<BlockPos,String> gateNames=new HashMap<>();
-    private final List<Port> ports=new ArrayList<>();
+    private final List<Port> ports=new ArrayList<>(),wholePorts=new ArrayList<>();
+    private final Map<String,Net> wholeOutputs=new HashMap<>();
     private final Set<String> registers=new LinkedHashSet<>();
     private final List<String> sequential=new ArrayList<>();
     private SvCompiler(ServerLevel level,BlockPos generator){this.level=level;this.generator=generator;}
@@ -75,6 +76,8 @@ public final class SvCompiler {
         declareDevices();
         if(!errors.isEmpty())return failed();
         connectOutputs();
+        resolveWholePorts();
+        if(!errors.isEmpty())return failed();
         for(Net net:allNets)assign(net.name,net.pos,or(net.drivers));
         buildLogic();
         checkCycles();
@@ -197,12 +200,13 @@ public final class SvCompiler {
             }
             if(s.getBlock() instanceof IoBlock){
                 int channel=s.getValue(IoBlock.CHANNEL);boolean out=s.getValue(IoBlock.OUTPUT);
-                String name=front.getName()+(channel==0?"":"_"+DyeColor.byId(channel-1).getName());
-                Port port=new Port(p,name,front,channel,out);ports.add(port);
+                String name=front.getName()+(channel==0||channel==IoBlock.FULL_BUS?"":"_"+DyeColor.byId(channel-1).getName());
+                Port port=new Port(p,name,front,channel,out);
+                if(channel==IoBlock.FULL_BUS)wholePorts.add(port);else ports.add(port);
                 for(Port other:sides.computeIfAbsent(front,k->new ArrayList<>()))
-                    if(channel==0||other.channel==0||other.channel==channel){error("port",p,other.pos.toShortString());break;}
+                    if(channel==0||channel==IoBlock.FULL_BUS||other.channel==0||other.channel==IoBlock.FULL_BUS||other.channel==channel){error("port",p,other.pos.toShortString());break;}
                 sides.get(front).add(port);
-                if(!out)outputs.put(new Face(p,front.getOpposite()),name);
+                if(!out&&channel!=IoBlock.FULL_BUS)outputs.put(new Face(p,front.getOpposite()),name);
                 continue;
             }
             if(s.getBlock() instanceof RsDffBlock&&s.getValue(RsDffBlock.RIGHT)){
@@ -240,6 +244,24 @@ public final class SvCompiler {
             WirePart part=part(next,FLOOR);
             if(part!=null&&part.bus()){
                 Net net=nets.get(new Node(next,FLOOR,f.channel));if(net!=null)net.drivers.add(e.getValue());
+            }
+        }
+    }
+    private void resolveWholePorts(){
+        // Snapshot internal drivers before introducing any inferred external inputs.
+        Set<Net> driven=new HashSet<>();
+        for(Net n:allNets)if(!n.drivers.isEmpty())driven.add(n);
+        for(Port port:wholePorts){
+            BlockPos neighbor=port.pos.relative(port.side.getOpposite());
+            WirePart wire=part(neighbor,FLOOR);
+            if(wire==null||!wire.bus()){error("bus",port.pos,"");continue;}
+            for(int c=0;c<16;c++){
+                Net net=nets.get(new Node(neighbor,FLOOR,c));
+                if(net==null){error("bus",port.pos,"");break;}
+                String name=port.side.getName()+"_"+DyeColor.byId(c).getName();
+                boolean out=driven.contains(net);
+                ports.add(new Port(port.pos,name,port.side,c+1,out));
+                if(out)wholeOutputs.put(name,net);else net.drivers.add(name);
             }
         }
     }
@@ -284,7 +306,10 @@ public final class SvCompiler {
             }
             instances.add("    "+chip.module+" "+chip.name+" ("+String.join(", ",connections)+");");
         }
-        for(Port p:ports)if(p.out)assign(p.name,p.pos,input(p.pos,p.side.getOpposite()));
+        for(Port p:ports)if(p.out){
+            Net net=wholeOutputs.get(p.name);
+            assign(p.name,p.pos,net==null?input(p.pos,p.side.getOpposite()):or(Set.of(net.name)));
+        }
         for(var e:devices.entrySet()){
             BlockPos p=e.getKey();BlockState s=e.getValue();String name=gateNames.get(p);
             if(name==null)continue;

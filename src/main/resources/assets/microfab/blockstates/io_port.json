@@ -1,34 +1,129 @@
 {
-  "variants": {
-    "facing=north,output=false": {
-      "model": "microfab:block/io_port_in"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "output": "false",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_in"
+      }
     },
-    "facing=north,output=true": {
-      "model": "microfab:block/io_port_out"
+    {
+      "when": {
+        "facing": "north",
+        "output": "true",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_out"
+      }
     },
-    "facing=east,output=false": {
-      "model": "microfab:block/io_port_in",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "output": "false",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_in",
+        "y": 90
+      }
     },
-    "facing=east,output=true": {
-      "model": "microfab:block/io_port_out",
-      "y": 90
+    {
+      "when": {
+        "facing": "east",
+        "output": "true",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_out",
+        "y": 90
+      }
     },
-    "facing=south,output=false": {
-      "model": "microfab:block/io_port_in",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "output": "false",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_in",
+        "y": 180
+      }
     },
-    "facing=south,output=true": {
-      "model": "microfab:block/io_port_out",
-      "y": 180
+    {
+      "when": {
+        "facing": "south",
+        "output": "true",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_out",
+        "y": 180
+      }
     },
-    "facing=west,output=false": {
-      "model": "microfab:block/io_port_in",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "output": "false",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_in",
+        "y": 270
+      }
     },
-    "facing=west,output=true": {
-      "model": "microfab:block/io_port_out",
-      "y": 270
+    {
+      "when": {
+        "facing": "west",
+        "output": "true",
+        "channel": "0|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_out",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "channel": "17"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_bus"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "channel": "17"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_bus",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "channel": "17"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_bus",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "channel": "17"
+      },
+      "apply": {
+        "model": "microfab:block/io_port_bus",
+        "y": 270
+      }
     }
-  }
+  ]
 }

@@ -1,10 +1,11 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
-    "top": "microfab:block/multiplexer_top",
+    "stone": "minecraft:block/smooth_stone",
     "side": "minecraft:block/smooth_stone_slab_side",
-    "bottom": "minecraft:block/smooth_stone",
-    "particle": "#side"
+    "symbol": "microfab:block/multiplexer_top",
+    "particle": "#stone"
   },
   "elements": [
     {
@@ -28,7 +29,7 @@
             16
           ]
         },
-        "east": {
+        "south": {
           "texture": "#side",
           "uv": [
             0,
@@ -37,7 +38,7 @@
             16
           ]
         },
-        "south": {
+        "east": {
           "texture": "#side",
           "uv": [
             0,
@@ -56,16 +57,28 @@
           ]
         },
         "up": {
-          "texture": "#top",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
+          "texture": "#stone"
         },
         "down": {
-          "texture": "#bottom",
+          "texture": "#stone",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        8,
+        0
+      ],
+      "to": [
+        16,
+        8.015625,
+        16
+      ],
+      "faces": {
+        "up": {
+          "texture": "#symbol",
           "uv": [
             0,
             0,

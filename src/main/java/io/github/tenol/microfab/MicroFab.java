@@ -85,6 +85,8 @@ public final class MicroFab {
     public static final DeferredItem<?> DEMUX_ITEM=ITEMS.registerSimpleBlockItem(DEMUX);
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<ChipEntity>> CHIP_BE=BLOCK_ENTITIES.register("silicon_chip",
             ()->BlockEntityType.Builder.of(ChipEntity::new,CHIP.get(),MUX.get(),DEMUX.get()).build(null));
+    public static final DeferredHolder<MenuType<?>,MenuType<SelectorMenu>> SELECTOR_MENU=
+            MENUS.register("selector",()->new MenuType<>(SelectorMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredHolder<MenuType<?>,MenuType<IoMenu>> IO_MENU =
             MENUS.register("io",()->new MenuType<>(IoMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredBlock<IoBlock> IO = BLOCKS.registerBlock("io_port",IoBlock::new,

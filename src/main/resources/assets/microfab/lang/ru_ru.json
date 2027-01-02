@@ -99,7 +99,7 @@
   "block.microfab.io_port": "Порт ввода-вывода",
   "gui.microfab.io": "Порт I/O",
   "gui.microfab.io.single": "Одиночный",
-  "gui.microfab.io.bus": "Шина",
+  "gui.microfab.io.bus": "Канал",
   "gui.microfab.io.side": "Сторона: %s",
   "gui.microfab.io.channel": "Канал шины",
   "gui.microfab.io.channel.disabled": "Одиночный порт",
@@ -167,5 +167,12 @@
   "gui.microfab.chip.unsupported": "Эту схему пока нельзя изготовить. Поддерживаются однобитная логика и триггеры.",
   "gui.microfab.chip.created": "Кремниевый чип изготовлен.",
   "gui.microfab.chip.invalid_hierarchy": "Некорректная или неподдерживаемая иерархия модулей.",
-  "gui.microfab.sv.error.chip": "Ошибка чипа на %s: %s"
+  "gui.microfab.sv.error.chip": "Ошибка чипа на %s: %s",
+  "gui.microfab.io.full_bus": "Вся шина",
+  "gui.microfab.io.bidirectional": "Двунаправленная",
+  "gui.microfab.io.auto": "Направления — автоматически",
+  "gui.microfab.sv.error.bus": "Подключи шину к порту в %s.",
+  "gui.microfab.selector.bits": "Биты выбора",
+  "gui.microfab.selector.channels": "Каналы: %s",
+  "gui.microfab.selector.select": "Адрес (младший бит слева)"
 }

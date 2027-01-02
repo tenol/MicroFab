@@ -87,4 +87,47 @@ public class ChipSmokeTest {
             h.succeed();
         });
     }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void configurableSelectorsAndFullBusExport(GameTestHelper h){
+        for(int bits=1;bits<=4;bits++){
+            int count=1<<bits;
+            var mux=SvChipProgram.compile(MultiplexerBlock.source(false,bits));
+            var demux=SvChipProgram.compile(MultiplexerBlock.source(true,bits));
+            h.assertTrue(mux.pins().size()==count+bits+1&&demux.pins().size()==count+bits+1,"Selector pin count");
+            for(int channel=0;channel<count;channel++){
+                Map<String,Boolean> input=new HashMap<>();
+                for(int bit=0;bit<bits;bit++)input.put("west_"+DyeColor.byId(bit).getName(),(channel&(1<<bit))!=0);
+                input.put("south_"+DyeColor.byId(channel).getName(),true);
+                h.assertTrue(mux.step(input,new HashMap<>(),new HashMap<>()).get("north"),"Configured MUX");
+                input.put("south",true);
+                var out=demux.step(input,new HashMap<>(),new HashMap<>());
+                for(int i=0;i<count;i++)h.assertTrue(out.get("north_"+DyeColor.byId(i).getName())==(i==channel),"Configured DEMUX");
+            }
+        }
+        BlockPos selector=new BlockPos(12,2,5);
+        h.setBlock(selector,MicroFab.MUX.get());
+        ChipEntity e=h.getBlockEntity(selector);
+        h.assertTrue(e.program().pins().size()==21,"Default selector width");
+        h.assertTrue(MicroFab.MUX.get().configure(h.getLevel(),h.absolutePos(selector),2)&&e.program().pins().size()==7,"Selector did not reconfigure");
+        for(int x=2;x<=8;x++)for(int z=2;z<=8;z++)h.setBlock(new BlockPos(x,1,z),MicroFab.PLATFORM.get());
+        BlockPos generator=new BlockPos(2,5,2),chip=new BlockPos(5,2,6),port=new BlockPos(5,2,3);
+        h.setBlock(generator,MicroFab.SV_GENERATOR.get());
+        h.setBlock(chip,MicroFab.CHIP.get().defaultBlockState().setValue(GateBlock.FACING,Direction.NORTH));
+        ChipEntity ce=h.getBlockEntity(chip);
+        ce.install("module main(output wire north); assign north=1'b1; endmodule","Constant");
+        var io=MicroFab.IO.get();var level=h.getLevel();
+        h.setBlock(port,io.placementState(level,h.absolutePos(port),Direction.NORTH));
+        h.assertTrue(io.configure(level,h.absolutePos(port),io.FULL_BUS,false),"Full bus configuration");
+        h.setBlock(port.south(),WireRegistry.BLOCK.get());
+        WiringEntity bus=h.getBlockEntity(port.south());bus.add(0,null,true);
+        h.setBlock(chip.north(),WireRegistry.BLOCK.get());
+        WiringEntity red=h.getBlockEntity(chip.north());red.add(0,DyeColor.RED,false);
+        var result=SvCompiler.compile(level,h.absolutePos(generator));
+        h.assertTrue(result.success(),"Full bus export: "+result.errors());
+        h.assertTrue(result.source().contains("output wire north_red")&&result.source().contains("input wire north_white"),"Full bus direction inference");
+        h.assertTrue(SvImportValidator.validate(result.source()).isEmpty(),"Full bus source invalid");
+        h.assertTrue(SvChipProgram.compile(result.source()).step(Map.of(),new HashMap<>(),new HashMap<>()).get("north_red"),"Compiled full bus output");
+        for(int x=2;x<=8;x++)for(int z=2;z<=8;z++)h.setBlock(new BlockPos(x,1,z),Blocks.AIR);
+        h.succeed();
+    }
 }

@@ -99,7 +99,7 @@
   "block.microfab.io_port": "I/O Port",
   "gui.microfab.io": "I/O Port",
   "gui.microfab.io.single": "Single",
-  "gui.microfab.io.bus": "Bus",
+  "gui.microfab.io.bus": "Channel",
   "gui.microfab.io.side": "Side: %s",
   "gui.microfab.io.channel": "Bus channel",
   "gui.microfab.io.channel.disabled": "Single port",
@@ -167,5 +167,12 @@
   "gui.microfab.chip.unsupported": "This design cannot be fabricated yet. Use scalar gates and flip-flops.",
   "gui.microfab.chip.created": "Silicon chip fabricated.",
   "gui.microfab.chip.invalid_hierarchy": "Invalid or unsupported module hierarchy.",
-  "gui.microfab.sv.error.chip": "Chip error at %s: %s"
+  "gui.microfab.sv.error.chip": "Chip error at %s: %s",
+  "gui.microfab.io.full_bus": "Full bus",
+  "gui.microfab.io.bidirectional": "Bidirectional",
+  "gui.microfab.io.auto": "Pin directions inferred",
+  "gui.microfab.sv.error.bus": "Connect a bus at %s.",
+  "gui.microfab.selector.bits": "Selector bits",
+  "gui.microfab.selector.channels": "Channels: %s",
+  "gui.microfab.selector.select": "Address bits (LSB first)"
 }

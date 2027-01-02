@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'io.github.tenol.microfab'
-version = '0.11.0'
+version = '0.11.1'
 base.archivesName = 'microfab'
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 

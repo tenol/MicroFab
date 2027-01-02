@@ -43,9 +43,11 @@ public final class IoMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player player,int id){
         if(level==null||!stillValid(player))return false;
         int channel=channel();boolean output=output();
-        if(id==0)output=!output;
-        else if(id==1)channel=channel==0?1:0;
-        else if(id>=2&&id<18&&channel>0)channel=id-1;
+        if(id==0&&channel!=IoBlock.FULL_BUS)output=!output;
+        else if(id==1)channel=0;
+        else if(id==18)channel=channel>0&&channel<IoBlock.FULL_BUS?channel:1;
+        else if(id==19)channel=IoBlock.FULL_BUS;
+        else if(id>=2&&id<18&&channel>0&&channel<IoBlock.FULL_BUS)channel=id-1;
         else return false;
         error=MicroFab.IO.get().configure(level,pos,channel,output)?0:1;
         broadcastChanges();return true;

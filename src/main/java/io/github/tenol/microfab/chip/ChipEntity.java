@@ -20,13 +20,18 @@ public final class ChipEntity extends BlockEntity {
     private String source="",project="";
     private SvChipProgram program;
     private boolean parsed;
+    private int parsedBits;
     private final Map<String,Boolean> registers=new HashMap<>(),edges=new HashMap<>();
     private Map<String,Boolean> outputs=new HashMap<>(),pending=new HashMap<>();
     public ChipEntity(BlockPos pos,BlockState state){super(MicroFab.CHIP_BE.get(),pos,state);}
-    public String source(){return getBlockState().getBlock() instanceof MultiplexerBlock mux?mux.hdl():source;}
+    public String source(){return getBlockState().getBlock() instanceof MultiplexerBlock mux?mux.hdl(getBlockState().getValue(MultiplexerBlock.SELECT_BITS)):source;}
     public SvChipProgram program(){
-        if(!parsed){parsed=true;try{program=SvChipProgram.compile(source());}catch(RuntimeException invalid){program=null;}}
+        int bits=getBlockState().getBlock() instanceof MultiplexerBlock?getBlockState().getValue(MultiplexerBlock.SELECT_BITS):0;
+        if(!parsed||parsedBits!=bits){parsed=true;parsedBits=bits;try{program=SvChipProgram.compile(source());}catch(RuntimeException invalid){program=null;}}
         return program;
+    }
+    public void selectorChanged(){
+        parsed=false;program=null;registers.clear();edges.clear();outputs.clear();pending.clear();changed();
     }
     public void install(String code,String name){
         source=code;project=name;parsed=false;program=null;registers.clear();edges.clear();outputs.clear();pending.clear();program();

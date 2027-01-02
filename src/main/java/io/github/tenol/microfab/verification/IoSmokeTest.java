@@ -71,4 +71,35 @@ public class IoSmokeTest {
             h.succeed();
         });
     }
+    @GameTest(template="wiring_test",timeoutTicks=40)
+    public static void wholeBus(GameTestHelper h){
+        var level=h.getLevel();var io=MicroFab.IO.get();
+        for(int x=2;x<=14;x++)for(int z=3;z<=5;z++)h.setBlock(new BlockPos(x,1,z),MicroFab.PLATFORM.get());
+        BlockPos port=new BlockPos(7,2,4),p=h.absolutePos(port);
+        h.setBlock(port,io.placementState(level,p,Direction.WEST));
+        var state=level.getBlockState(p);var single=new WirePart(DyeColor.WHITE,false);
+        h.assertTrue(IoBlock.accepts(state,Direction.EAST,single,0)&&!IoBlock.accepts(state,Direction.WEST,single,0)&&!IoBlock.accepts(state,Direction.NORTH,single,0),"Scalar terminal placement");
+        h.assertTrue(io.configure(level,p,IoBlock.FULL_BUS,true),"Cannot configure whole bus");
+        h.assertTrue(!level.getBlockState(p).getValue(IoBlock.OUTPUT),"Whole bus must be passive");
+        h.assertTrue(io.placementState(level,h.absolutePos(port.north()),Direction.WEST)==null,"Whole-bus side is not exclusive");
+        var left=wire(h,port.west(),null,true);var right=wire(h,port.east(),null,true);
+        var red=wire(h,port.west(2),DyeColor.RED,false);var blue=wire(h,port.east(2),DyeColor.BLUE,false);
+        int r=DyeColor.RED.getId(),b=DyeColor.BLUE.getId();
+        h.runAfterDelay(3,()->{
+            h.setBlock(port.west(3),Blocks.TARGET);
+            h.setBlock(port.west(3),Blocks.TARGET.defaultBlockState().setValue(BlockStateProperties.POWER,9));
+            h.setBlock(port.east(3),Blocks.TARGET);
+            h.setBlock(port.east(3),Blocks.TARGET.defaultBlockState().setValue(BlockStateProperties.POWER,12));
+        });
+        h.runAfterDelay(4,()->{
+            h.assertTrue(left.part(0).power(r)==9&&right.part(0).power(r)==9&&left.part(0).power(b)==12&&right.part(0).power(b)==12,"Whole bus did not pass both directions: "+left.part(0).power(r)+","+right.part(0).power(r)+","+left.part(0).power(b)+","+right.part(0).power(b)+" src="+red.part(0).power()+","+blue.part(0).power());
+            h.assertTrue(left.part(0).power(0)==0&&right.part(0).power(0)==0,"Whole bus mixed colors");
+            h.setBlock(port.west(3),Blocks.AIR);h.setBlock(port.east(3),Blocks.AIR);
+        });
+        h.runAfterDelay(5,()->{
+            h.assertTrue(red.part(0).power()==0&&blue.part(0).power()==0&&left.part(0).power()==0&&right.part(0).power()==0,"Whole bus latched");
+            for(int x=2;x<=14;x++)for(int z=3;z<=5;z++)h.setBlock(new BlockPos(x,1,z),Blocks.AIR);
+            h.succeed();
+        });
+    }
 }

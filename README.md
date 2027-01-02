@@ -229,3 +229,8 @@ Support-loss checks are deferred by one game tick, so same-tick bulk block repla
 Use an SV sheet on the creative fabricator with a silicon wafer in the inventory. It consumes one wafer, preserves the blueprint, and gives a source-bearing chip. The first fabrication engine accepts scalar Boolean logic, complete combinational assignments and positive-edge flip-flops with optional priority asynchronous controls. A placement has independent register state. Its ports rotate with the block and connect to floor-mounted scalar wires or bus channels. Generated designs can include chips and use content-addressed child modules. The MUX and DEMUX select one of sixteen bus channels using dye channels 0 through 3 as the address, least significant bit first.
 
 The Czochralski core renders its rotating shafts directly. Burners are heat sources, not structural blocks; dropping below six superheated burners resets growth progress without dismantling the machine.
+
+## 0.11.1 — Whole-bus I/O and configurable selectors
+- Whole-bus ports pass all 16 channels bidirectionally with no loss; SV export infers each pin direction from internal drivers.
+- Scalar wires attach to the internal face of the I/O block only.
+- MUX/DEMUX support 1–4 address bits (2–16 channels), configurable in their GUI.

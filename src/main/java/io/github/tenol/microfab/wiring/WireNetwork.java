@@ -94,7 +94,14 @@ public final class WireNetwork {
                         BlockState s=level.getBlockState(pos);
                         // If a wire was removed beside a dust line, start from that line as well.
                         // Otherwise a loop of two cables connected by dust could keep stale power.
-                        if(s.getBlock() instanceof IoBlock)portComponent(pos);
+                        if(s.getBlock() instanceof IoBlock){
+                            if(IoBlock.fullBus(s)){
+                                for(Direction side:new Direction[]{IoBlock.inside(s),IoBlock.inside(s).getOpposite()}){
+                                    BlockPos next=pos.relative(side);WiringEntity w=entity(next);
+                                    if(w!=null&&w.part(0)!=null)start(new Part(next,0),w.part(0));
+                                }
+                            }else portComponent(pos);
+                        }
                         else if(s.is(Blocks.REDSTONE_WIRE))
                             for(Part n:dustPower(pos).inputs.keySet())component(n);
                         else if(s.isRedstoneConductor(level,pos)){
@@ -129,8 +136,15 @@ public final class WireNetwork {
                             }else if(state.getBlock() instanceof IoBlock){
                                 Direction face=d.getOpposite();
                                 if(IoBlock.accepts(state,face,p,n.channel)){
-                                    Component port=portComponent(neighbor);
-                                    if(face==IoBlock.output(state))scan.ports.put(port,0);
+                                    if(IoBlock.fullBus(state)){
+                                        // A whole-bus port is a passive channel-preserving bridge.
+                                        BlockPos far=neighbor.relative(d);WiringEntity w=entity(far);
+                                        if(w!=null&&w.part(0)!=null&&w.part(0).bus())
+                                            scan.add(new Part(far,0,n.channel),0);
+                                    }else{
+                                        Component port=portComponent(neighbor);
+                                        if(face==IoBlock.output(state))scan.ports.put(port,0);
+                                    }
                                 }
                             }else if(!p.bus())scan.merge(external(neighbor,d,true,p.color()),0);
                         }
@@ -193,7 +207,7 @@ public final class WireNetwork {
             BlockPos neighbor=pos.relative(in),next=pos.relative(out);
             if(level.hasChunkAt(next)&&level.getBlockState(next).getBlock() instanceof IoBlock){
                 BlockState target=level.getBlockState(next);
-                if(IoBlock.input(target)==out.getOpposite())portComponent(next);
+                if(!IoBlock.fullBus(target)&&IoBlock.input(target)==out.getOpposite())portComponent(next);
             }
             WiringEntity e=entity(neighbor);
             if(e!=null){
@@ -273,7 +287,7 @@ public final class WireNetwork {
                     continue;
                 }
                 if(state.getBlock() instanceof IoBlock){
-                    int channel=p.bus()?IoBlock.channel(state,d.getOpposite())-1:p.channel();
+                    int channel=p.bus()?(IoBlock.fullBus(state)?0:IoBlock.channel(state,d.getOpposite())-1):p.channel();
                     if(channel>=0&&IoBlock.accepts(state,d.getOpposite(),p,channel))mask|=1<<d.get3DDataValue();
                     continue;
                 }
@@ -303,7 +317,7 @@ public final class WireNetwork {
             BlockState s=level.getBlockState(pos);
             if(s.getBlock() instanceof IoBlock){
                 Direction side=from.getOpposite();
-                if(side==IoBlock.output(s)&&IoBlock.scalar(s,side))scan.ports.put(portComponent(pos),0);
+                if(!IoBlock.fullBus(s)&&side==IoBlock.output(s)&&IoBlock.scalar(s,side))scan.ports.put(portComponent(pos),0);
                 return scan;
             }
             if(s.is(Blocks.REDSTONE_WIRE)){
