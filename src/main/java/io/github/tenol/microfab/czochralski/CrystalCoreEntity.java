@@ -40,12 +40,10 @@ public final class CrystalCoreEntity extends GearboxBlockEntity {
     // core is layer 4 center; all rotations are around the vertical axis.
     private BlockPos expectedMismatch(Direction front) {
         Direction right = front.getClockWise();
-        for (int y = -3; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) {
+        for (int y = -2; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) {
             BlockPos p = worldPosition.relative(front, z).relative(right, x).above(y);
             BlockState s = level.getBlockState(p);
-            if (y == -3) {
-                if (!s.is(createBlock("blaze_burner"))) return p;
-            } else if (y == -1 && x == 0 && z == 0) {
+            if (y == -1 && x == 0 && z == 0) {
                 if (!s.is(createBlock("fluid_tank"))) return p;
             } else if (y == 0 && x == 0 && z == 1) {
                 if (!s.is(MicroFab.CRYSTAL_PANEL.get())) return p;
@@ -91,13 +89,17 @@ public final class CrystalCoreEntity extends GearboxBlockEntity {
         superheated = 0;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
             BlockState burner = level.getBlockState(worldPosition.offset(x, -3, z));
-            if (burner.getValue(BlazeBurnerBlock.HEAT_LEVEL) == BlazeBurnerBlock.HeatLevel.SEETHING) superheated++;
+            if (burner.getBlock() instanceof BlazeBurnerBlock && burner.getValue(BlazeBurnerBlock.HEAT_LEVEL) == BlazeBurnerBlock.HeatLevel.SEETHING) superheated++;
         }
         if (!hasIngredients()) {
             if (progress != 0) { progress = 0; setChanged(); }
             return;
         }
-        if (superheated < 6 || getSpeed() == 0 || !items.getStackInSlot(2).isEmpty()) return;
+        if (superheated < 6) {
+            if (progress != 0) { progress = 0; setChanged(); }
+            return;
+        }
+        if (getSpeed() == 0 || !items.getStackInSlot(2).isEmpty()) return;
         progress += Math.abs(getSpeed());
         if (progress >= WORK) {
             items.extractItem(0, 16, false);

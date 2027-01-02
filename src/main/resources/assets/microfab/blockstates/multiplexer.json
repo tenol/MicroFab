@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "microfab:block/multiplexer"
+    },
+    "facing=east": {
+      "model": "microfab:block/multiplexer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "microfab:block/multiplexer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "microfab:block/multiplexer",
+      "y": 270
+    }
+  }
+}

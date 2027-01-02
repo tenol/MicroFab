@@ -24,7 +24,18 @@ public final class SvImportValidator {
         final Token token;final String key,detail;
         Bad(Token t,String key,String detail){super(null,null,false,false);this.token=t;this.key=key;this.detail=detail.length()>120?detail.substring(0,120)+"…":detail;}
     }
+    static boolean legalIdentifier(String s){return IDENT.matcher(s).matches()&&!KEYWORDS.contains(s);}
+    static List<String> lexTokens(String source){
+        return new SvImportValidator(source).tokens.stream().map(Token::text).filter(t->!t.equals("<eof>")).toList();
+    }
     public static List<Component> validate(String source){
+        if(source.length()<=SvCompiler.MAX_SOURCE){
+            try{if(SvHierarchy.hierarchical(source))source=SvHierarchy.flatten(source);}
+            catch(RuntimeException e){return List.of(Component.translatable("gui.microfab.chip.invalid_hierarchy"));}
+        }
+        return validateFlat(source);
+    }
+    static List<Component> validateFlat(String source){
         if(source.length()>SvCompiler.MAX_SOURCE)
             return List.of(Component.translatable("gui.microfab.sv.import_size",SvCompiler.MAX_SOURCE));
         try{new SvImportValidator(source).parse();return List.of();}
@@ -39,6 +50,7 @@ public final class SvImportValidator {
     }
     private static final class Expr {
         final List<Set<String>> bits;final String simple;private Set<String> cached;
+        SvChipProgram.Value value;
         Expr(List<Set<String>> bits,String simple){this.bits=bits;this.simple=simple;}
         Set<String> deps(){if(cached==null){Set<String> out=new HashSet<>();
             Set<Set<String>> seen=Collections.newSetFromMap(new IdentityHashMap<>());
@@ -46,7 +58,7 @@ public final class SvImportValidator {
         boolean constant(){return bits.stream().allMatch(Set::isEmpty);}
     }
     private record Drive(Token token,Set<String> deps){}
-    private record Body(Map<String,Set<String>> writes,Set<String> intrinsicallyConstant,String condition,Body yes,Body no){}
+    private record Body(Map<String,Set<String>> writes,Set<String> intrinsicallyConstant,String condition,Body yes,Body no,Map<String,SvChipProgram.Value> values){}
     private final String source;
     private final List<Token> tokens=new ArrayList<>();
     private final Map<String,Signal> signals=new LinkedHashMap<>();
@@ -55,6 +67,18 @@ public final class SvImportValidator {
     private final Map<String,Boolean> sideBus=new HashMap<>();
     private int index,bits,edges;
     private long work;
+    private boolean fabricating;
+    private final Map<String,SvChipProgram.Value> combinational=new LinkedHashMap<>();
+    private final List<SvChipProgram.FlipFlop> flipFlops=new ArrayList<>();
+    static SvChipProgram program(String source){
+        if(source.length()>SvCompiler.MAX_SOURCE)throw new IllegalArgumentException("Source limit");
+        SvImportValidator p=new SvImportValidator(SvHierarchy.flatten(source));
+        p.fabricating=true;p.parse();
+        List<SvChipProgram.Pin> pins=new ArrayList<>();
+        for(Signal sig:p.signals.values())if(sig.input||sig.output)pins.add(SvChipProgram.Pin.of(sig.token.text,sig.output));
+        return new SvChipProgram(pins,p.combinational,p.flipFlops,p.drivers.entrySet().stream()
+            .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey,e->e.getValue().deps)));
+    }
     private SvImportValidator(String source){this.source=source;lex();}
     private void bad(Token t,String key,String detail){throw new Bad(t,key,detail);}
     private Token peek(){return tokens.get(index);}
@@ -92,7 +116,7 @@ public final class SvImportValidator {
             else{
                 String pair=p+1<len?source.substring(p,p+2):"";
                 if(Set.of("<=",">=","==","!=","&&","||","~^","^~","<<",">>","~&","~|").contains(pair))p+=2;
-                else if("()[]{};,:?=@~!&|^+-*<>".indexOf(c)>=0)p++;
+                else if("()[]{};,:?=@~!&|^+-*<>.".indexOf(c)>=0)p++;
                 else bad(new Token(String.valueOf(c),line,col),"unsupported",String.valueOf(c));
             }
             String text=source.substring(start,p);tokens.add(new Token(text,line,sc));col+=p-start;
@@ -118,8 +142,9 @@ public final class SvImportValidator {
                 Token loc=peek();List<String> dst=target(false);expect("=");Expr value=expression(0,0);expect(";");
                 Map<String,Set<String>> writes=writeBits(dst,value);
                 addDrivers(loc,writes);
+                if(fabricating)combinational.put(dst.getFirst(),value.value);
             }else if(take("always_comb")){
-                Token loc=peek();Body body=statement(false,0);addDrivers(loc,body.writes);
+                Token loc=peek();Body body=statement(false,0);addDrivers(loc,body.writes);if(fabricating)combinational.putAll(body.values);
             }else if(take("always_ff"))flipFlop();
             else bad(peek(),"unsupported",peek().text);
         }
@@ -139,6 +164,7 @@ public final class SvImportValidator {
         if(before!=null&&(!before||!bus))bad(t,"port_conflict",t.text);
     }
     private void declare(Token t,String type,boolean in,boolean out,int high,int low,boolean vector){
+        if(fabricating&&vector)bad(t,"unsupported","packed vectors in fabricated chips");
         if(high<low||low<0||high>65535||high-low>=1024)bad(t,"range",t.text);
         bits+=high-low+1;if(bits>MAX_BITS)bad(t,"complexity",Integer.toString(MAX_BITS));
         if(signals.putIfAbsent(t.text,new Signal(t,type,in,out,high,low,vector))!=null)bad(t,"duplicate",t.text);
@@ -177,6 +203,13 @@ public final class SvImportValidator {
     }
     private static Expr fixed(int width,Set<String> deps){return new Expr(Collections.nCopies(width,deps),null);}
     private Expr number(Token t){
+        if(fabricating){
+            String n=t.text.replace("_","").toLowerCase(Locale.ROOT);
+            boolean one=n.equals("'1")||n.equals("1'b1")||n.equals("1'd1")||n.equals("1'h1")||n.equals("1'o1");
+            boolean zero=n.equals("'0")||n.equals("1'b0")||n.equals("1'd0")||n.equals("1'h0")||n.equals("1'o0");
+            if(!one&&!zero)bad(t,"constant",t.text);
+            Expr e=fixed(1,Set.of());e.value=v->one;return e;
+        }
         if(t.text.equals("'0")||t.text.equals("'1"))return fixed(1,Set.of());
         if(!NUMBER.matcher(t.text).matches())bad(t,"constant",t.text);
         String raw=t.text.replace("_","");int quote=raw.indexOf('\'');int width=32;
@@ -202,20 +235,30 @@ public final class SvImportValidator {
         Token t=next();Expr left;
         if(t.text.equals("(")){left=expression(0,depth+1);expect(")");}
         else if(t.text.equals("{")){
+            if(fabricating)bad(t,"unsupported","concatenation");
             List<Expr> parts=new ArrayList<>();int width=0;
             do{Expr e=expression(0,depth+1);parts.add(e);width+=e.bits.size();if(width>1024)bad(t,"range","concatenation");}while(take(","));
             expect("}");List<Set<String>> b=new ArrayList<>();for(int i=parts.size()-1;i>=0;i--)b.addAll(parts.get(i).bits);left=new Expr(b,null);
         }else if(Set.of("~","!","&","|","^","~&","~|","~^","^~","+","-").contains(t.text)){
             Expr e=expression(11,depth+1);
             left=t.text.equals("~")||t.text.equals("+")?new Expr(e.bits,null):fixed(t.text.equals("-")?e.bits.size():1,e.deps());
+            if(fabricating){
+                if(t.text.equals("+")||t.text.equals("-"))bad(t,"unsupported",t.text);
+                boolean invert=Set.of("~","!","~&","~|","~^","^~").contains(t.text);
+                left.value=v->e.value.get(v)^invert;
+            }
         }else if(Character.isDigit(t.text.charAt(0))||t.text.startsWith("'"))left=number(t);
         else if(IDENT.matcher(t.text).matches()&&!KEYWORDS.contains(t.text)){
             List<String> refs=reference(t);List<Set<String>> b=new ArrayList<>();
             for(String ref:refs){used.putIfAbsent(ref,t);b.add(Set.of(ref));}
             left=new Expr(b,refs.size()==1&&!signals.get(t.text).vector?t.text:null);
+            if(fabricating)left.value=v->v.getOrDefault(t.text,false);
         }else{bad(t,"expression",t.text);return null;}
+        int operations=0;
         while(precedence(peek().text)>=min){
+            if(fabricating&&++operations>128)bad(peek(),"complexity","expression");
             String op=next().text;Expr right=expression(precedence(op)+1,depth+1);
+            SvChipProgram.Value a=left.value,bv=right.value;
             int width=Math.max(left.bits.size(),right.bits.size());
             if(Set.of("&","|","^","~^","^~").contains(op)){
                 List<Set<String>> b=new ArrayList<>(width);
@@ -224,12 +267,21 @@ public final class SvImportValidator {
                 boolean compare=Set.of("||","&&","==","!=","<","<=",">",">=").contains(op);
                 left=fixed(compare?1:width,union(left.deps(),right.deps()));
             }
+            if(fabricating)left.value=switch(op){
+                case "&","&&"->v->a.get(v)&bv.get(v);
+                case "|","||"->v->a.get(v)|bv.get(v);
+                case "^","!="->v->a.get(v)^bv.get(v);
+                case "~^","^~","=="->v->a.get(v)==bv.get(v);
+                default->{bad(t,"unsupported",op);yield null;}
+            };
         }
         if(min==0&&take("?")){
             Expr yes=expression(0,depth+1);expect(":");Expr no=expression(0,depth+1);
             List<Set<String>> b=new ArrayList<>();Set<String> cond=left.deps();
             for(int i=0;i<Math.max(yes.bits.size(),no.bits.size());i++)b.add(union(cond,union(bit(yes,i),bit(no,i))));
+            SvChipProgram.Value condition=left.value;
             left=new Expr(b,null);
+            if(fabricating)left.value=v->condition.get(v)?yes.value.get(v):no.value.get(v);
         }
         return left;
     }
@@ -241,30 +293,36 @@ public final class SvImportValidator {
     private Body statement(boolean ff,int depth){
         if(depth>MAX_DEPTH)bad(peek(),"complexity","statement");
         if(take("begin")){
-            Map<String,Set<String>> writes=new LinkedHashMap<>();Set<String> constants=new HashSet<>();List<Body> children=new ArrayList<>();
+            Map<String,Set<String>> writes=new LinkedHashMap<>();Set<String> constants=new HashSet<>();List<Body> children=new ArrayList<>();Map<String,SvChipProgram.Value> vals=new LinkedHashMap<>();
             while(!at("end")){
                 if(at("<eof>"))bad(peek(),"expected","end");
                 Token loc=peek();Body b=statement(ff,depth+1);children.add(b);
                 for(var entry:b.writes.entrySet()){
                     if(writes.putIfAbsent(entry.getKey(),entry.getValue())!=null)bad(loc,"multiple",entry.getKey());
                 }
-                constants.addAll(b.intrinsicallyConstant);
+                constants.addAll(b.intrinsicallyConstant);vals.putAll(b.values);
             }
             expect("end");
-            return children.size()==1?children.getFirst():new Body(writes,constants,null,null,null);
+            return children.size()==1?children.getFirst():new Body(writes,constants,null,null,null,vals);
         }
         if(take("if")){
             Token loc=peek();expect("(");Expr cond=expression(0,0);expect(")");
-            Body yes=statement(ff,depth+1),no=take("else")?statement(ff,depth+1):new Body(Map.of(),Set.of(),null,null,null);
+            Body yes=statement(ff,depth+1),no=take("else")?statement(ff,depth+1):new Body(Map.of(),Set.of(),null,null,null,Map.of());
             if(!ff&&!yes.writes.keySet().equals(no.writes.keySet()))bad(loc,"latch","if/else");
             Map<String,Set<String>> writes=new LinkedHashMap<>(yes.writes);
             no.writes.forEach((k,v)->writes.merge(k,v,this::union));
             writes.replaceAll((k,v)->union(v,cond.deps()));
             Set<String> constants=new HashSet<>(yes.intrinsicallyConstant);constants.retainAll(no.intrinsicallyConstant);
-            return new Body(writes,constants,cond.simple,yes,no);
+            Map<String,SvChipProgram.Value> vals=new LinkedHashMap<>();
+            if(fabricating)for(String key:writes.keySet()){
+                SvChipProgram.Value y=yes.values.getOrDefault(key,v->v.getOrDefault(key,false));
+                SvChipProgram.Value n=no.values.getOrDefault(key,v->v.getOrDefault(key,false));
+                vals.put(key,v->cond.value.get(v)?y.get(v):n.get(v));
+            }
+            return new Body(writes,constants,cond.simple,yes,no,vals);
         }
         Token loc=peek();List<String> dst=target(true);expect(ff?"<=":"=");Expr value=expression(0,0);expect(";");
-        return new Body(writeBits(dst,value),value.constant()?new HashSet<>(dst):Set.of(),null,null,null);
+        return new Body(writeBits(dst,value),value.constant()?new HashSet<>(dst):Set.of(),null,null,null,fabricating?Map.of(dst.getFirst(),value.value):Map.of());
     }
     private void flipFlop(){
         Token loc=peek();expect("@");expect("(");List<String> events=new ArrayList<>();
@@ -290,6 +348,7 @@ public final class SvImportValidator {
         Map<String,Set<String>> immediate=new LinkedHashMap<>();
         for(String bit:body.writes.keySet())immediate.put(bit,asynchronous);
         addDrivers(loc,immediate);
+        if(fabricating)flipFlops.add(new SvChipProgram.FlipFlop(List.copyOf(events),Map.copyOf(body.values)));
     }
     private void addDrivers(Token loc,Map<String,Set<String>> writes){
         for(var e:writes.entrySet()){

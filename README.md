@@ -223,3 +223,9 @@ Removed the Copy Code placeholder. Export no longer retains mouse focus after ac
 ## 0.10.5 — Bulk wiring removal
 
 Support-loss checks are deferred by one game tick, so same-tick bulk block replacement can remove wiring without spawning item drops. Wires left without support still drop normally.
+
+## 0.11.0 — Creative fabrication and selectors
+
+Use an SV sheet on the creative fabricator with a silicon wafer in the inventory. It consumes one wafer, preserves the blueprint, and gives a source-bearing chip. The first fabrication engine accepts scalar Boolean logic, complete combinational assignments and positive-edge flip-flops with optional priority asynchronous controls. A placement has independent register state. Its ports rotate with the block and connect to floor-mounted scalar wires or bus channels. Generated designs can include chips and use content-addressed child modules. The MUX and DEMUX select one of sixteen bus channels using dye channels 0 through 3 as the address, least significant bit first.
+
+The Czochralski core renders its rotating shafts directly. Burners are heat sources, not structural blocks; dropping below six superheated burners resets growth progress without dismantling the machine.

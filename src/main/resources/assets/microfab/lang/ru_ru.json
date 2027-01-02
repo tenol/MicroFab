@@ -157,5 +157,15 @@
   "gui.microfab.sv.import.clock": "Недопустимое тактовое событие: %s",
   "gui.microfab.sv.import.async": "Неподдерживаемое асинхронное управление: %s",
   "gui.microfab.sv.import.cycle": "Комбинационная петля: %s",
-  "gui.microfab.sv.import.invalid": "Некорректный или неподдерживаемый SystemVerilog."
+  "gui.microfab.sv.import.invalid": "Некорректный или неподдерживаемый SystemVerilog.",
+  "block.microfab.fabricator": "Фабрикатор",
+  "block.microfab.silicon_chip": "Кремниевый чип",
+  "block.microfab.multiplexer": "Мультиплексор",
+  "block.microfab.demultiplexer": "Демультиплексор",
+  "gui.microfab.chip.wafer": "Требуется кремниевая пластина.",
+  "gui.microfab.chip.instructions": "Нажми ПКМ листом SV по фабрикатору, имея пластину в инвентаре.",
+  "gui.microfab.chip.unsupported": "Эту схему пока нельзя изготовить. Поддерживаются однобитная логика и триггеры.",
+  "gui.microfab.chip.created": "Кремниевый чип изготовлен.",
+  "gui.microfab.chip.invalid_hierarchy": "Некорректная или неподдерживаемая иерархия модулей.",
+  "gui.microfab.sv.error.chip": "Ошибка чипа на %s: %s"
 }

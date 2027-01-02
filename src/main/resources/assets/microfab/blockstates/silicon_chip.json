@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "microfab:block/silicon_chip"
+    },
+    "facing=east": {
+      "model": "microfab:block/silicon_chip",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "microfab:block/silicon_chip",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "microfab:block/silicon_chip",
+      "y": 270
+    }
+  }
+}

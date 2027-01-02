@@ -157,5 +157,15 @@
   "gui.microfab.sv.import.clock": "Invalid clock event: %s",
   "gui.microfab.sv.import.async": "Unsupported asynchronous control: %s",
   "gui.microfab.sv.import.cycle": "Combinational feedback at %s",
-  "gui.microfab.sv.import.invalid": "Invalid or unsupported SystemVerilog source."
+  "gui.microfab.sv.import.invalid": "Invalid or unsupported SystemVerilog source.",
+  "block.microfab.fabricator": "Creative Fabricator",
+  "block.microfab.silicon_chip": "Silicon Chip",
+  "block.microfab.multiplexer": "Multiplexer",
+  "block.microfab.demultiplexer": "Demultiplexer",
+  "gui.microfab.chip.wafer": "A silicon wafer is required.",
+  "gui.microfab.chip.instructions": "Hold an SV sheet and use the fabricator with a silicon wafer in your inventory.",
+  "gui.microfab.chip.unsupported": "This design cannot be fabricated yet. Use scalar gates and flip-flops.",
+  "gui.microfab.chip.created": "Silicon chip fabricated.",
+  "gui.microfab.chip.invalid_hierarchy": "Invalid or unsupported module hierarchy.",
+  "gui.microfab.sv.error.chip": "Chip error at %s: %s"
 }

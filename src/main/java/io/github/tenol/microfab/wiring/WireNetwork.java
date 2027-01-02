@@ -1,6 +1,8 @@
 package io.github.tenol.microfab.wiring;
 
 import io.github.tenol.microfab.logic.GateNetwork;
+import io.github.tenol.microfab.chip.ChipEntity;
+import io.github.tenol.microfab.chip.ChipNetwork;
 import io.github.tenol.microfab.port.IoBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.core.BlockPos;
@@ -27,8 +29,10 @@ public final class WireNetwork {
     public static void tick(LevelTickEvent.Post event){
         if(event.getLevel() instanceof ServerLevel level){
             GateNetwork.apply(level);
+            ChipNetwork.apply(level);
             flush(level); // wires and every bus channel settle together, with no per-segment delay
             GateNetwork.sample(level);
+            ChipNetwork.sample(level);
         }
     }
     public static void flush(ServerLevel level){
@@ -119,7 +123,10 @@ public final class WireNetwork {
                             if(!level.hasChunkAt(neighbor))continue;
                             BlockState state=level.getBlockState(neighbor);
                             if(!WirePart.canContact(n.slot,d,state))continue;
-                            if(state.getBlock() instanceof IoBlock){
+                            if(level.getBlockEntity(neighbor) instanceof ChipEntity chip){
+                                if(chip.accepts(d.getOpposite(),p,n.channel))
+                                    scan.direct=Math.max(scan.direct,chip.output(d.getOpposite(),p.bus()?n.channel+1:0));
+                            }else if(state.getBlock() instanceof IoBlock){
                                 Direction face=d.getOpposite();
                                 if(IoBlock.accepts(state,face,p,n.channel)){
                                     Component port=portComponent(neighbor);
@@ -259,6 +266,12 @@ public final class WireNetwork {
                 if(!level.hasChunkAt(other)||entity(other)!=null)continue;
                 BlockState state=level.getBlockState(other);
                 if(!WirePart.canContact(slot,d,state))continue;
+                if(level.getBlockEntity(other) instanceof ChipEntity chip){
+                    if(p.bus()){
+                        for(int channel=0;channel<16;channel++)if(chip.accepts(d.getOpposite(),p,channel)){mask|=1<<d.get3DDataValue();break;}
+                    }else if(chip.accepts(d.getOpposite(),p,p.channel()))mask|=1<<d.get3DDataValue();
+                    continue;
+                }
                 if(state.getBlock() instanceof IoBlock){
                     int channel=p.bus()?IoBlock.channel(state,d.getOpposite())-1:p.channel();
                     if(channel>=0&&IoBlock.accepts(state,d.getOpposite(),p,channel))mask|=1<<d.get3DDataValue();

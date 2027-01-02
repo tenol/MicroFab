@@ -68,7 +68,18 @@ public class CrystalSmokeTest {
             h.assertTrue(core.heat()==5&&core.percent()==0,"Reaction needs six superheated burners");
             setBurner(h,c.relative(front).relative(right).below(3),true);
         });
-        h.runAfterDelay(355,()->{
+        h.runAfterDelay(70,()->{
+            CrystalCoreEntity core=h.getBlockEntity(c);
+            h.assertTrue(core.percent()>0,"Heated recipe did not progress");
+            h.setBlock(c.relative(front).relative(right).below(3),Blocks.AIR);
+        });
+        h.runAfterDelay(76,()->{
+            CrystalCoreEntity core=h.getBlockEntity(c);
+            h.assertTrue(core.formed()&&core.isPanel(h.absolutePos(c.relative(front))),"Removing burner dismantled structure");
+            h.assertTrue(core.heat()==5&&core.percent()==0&&core.hasIngredients(),"Heat loss must reset progress without dropping ingredients");
+            setBurner(h,c.relative(front).relative(right).below(3),true);
+        });
+        h.runAfterDelay(400,()->{
             CrystalCoreEntity core=h.getBlockEntity(c);
             h.assertTrue(core.items.getStackInSlot(2).is(MicroFab.MONOCRYSTALLINE_INGOT.get()),"Ingot not produced");
             h.assertTrue(core.items.getStackInSlot(0).isEmpty()&&core.items.getStackInSlot(1).isEmpty(),"Input not consumed");

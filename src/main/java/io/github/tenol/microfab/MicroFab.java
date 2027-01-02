@@ -6,6 +6,7 @@ import io.github.tenol.microfab.platform.PlatformBlock;
 import io.github.tenol.microfab.port.IoBlock;
 import io.github.tenol.microfab.port.IoMenu;
 import io.github.tenol.microfab.sv.*;
+import io.github.tenol.microfab.chip.*;
 import net.minecraft.core.component.DataComponentType;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 
@@ -67,6 +68,23 @@ public final class MicroFab {
     public static final DeferredBlock<GeneratorBlock> SV_GENERATOR=BLOCKS.registerBlock("sv_generator",GeneratorBlock::new,
             BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     public static final DeferredItem<?> SV_GENERATOR_ITEM=ITEMS.registerSimpleBlockItem(SV_GENERATOR);
+    public static final DeferredBlock<FabricatorBlock> FABRICATOR=BLOCKS.registerBlock("fabricator",FabricatorBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK));
+    public static final DeferredItem<?> FABRICATOR_ITEM=ITEMS.registerSimpleBlockItem(FABRICATOR);
+    public static final DeferredBlock<ChipBlock> CHIP=BLOCKS.registerBlock("silicon_chip",ChipBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().isRedstoneConductor((s,l,p)->false)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<?> CHIP_ITEM=ITEMS.registerSimpleBlockItem(CHIP,new Item.Properties().stacksTo(1));
+    public static final DeferredBlock<MultiplexerBlock> MUX=BLOCKS.registerBlock("multiplexer",p->new MultiplexerBlock(p,false),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().isRedstoneConductor((s,l,p)->false)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredBlock<MultiplexerBlock> DEMUX=BLOCKS.registerBlock("demultiplexer",p->new MultiplexerBlock(p,true),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().isRedstoneConductor((s,l,p)->false)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
+    public static final DeferredItem<?> MUX_ITEM=ITEMS.registerSimpleBlockItem(MUX);
+    public static final DeferredItem<?> DEMUX_ITEM=ITEMS.registerSimpleBlockItem(DEMUX);
+    public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<ChipEntity>> CHIP_BE=BLOCK_ENTITIES.register("silicon_chip",
+            ()->BlockEntityType.Builder.of(ChipEntity::new,CHIP.get(),MUX.get(),DEMUX.get()).build(null));
     public static final DeferredHolder<MenuType<?>,MenuType<IoMenu>> IO_MENU =
             MENUS.register("io",()->new MenuType<>(IoMenu::new,FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredBlock<IoBlock> IO = BLOCKS.registerBlock("io_port",IoBlock::new,
@@ -147,6 +165,9 @@ public final class MicroFab {
                         output.accept(PLATFORM_ITEM.get());
                         output.accept(IO_ITEM.get());
                         output.accept(SV_GENERATOR_ITEM.get());
+                        output.accept(FABRICATOR_ITEM.get());
+                        output.accept(MUX_ITEM.get());
+                        output.accept(DEMUX_ITEM.get());
                         ItemStack emptySheet=new ItemStack(SV_SHEET.get());
                         emptySheet.set(SV_SOURCE.get(),new SvSource("module main();\nendmodule\n"));
                         output.accept(emptySheet);

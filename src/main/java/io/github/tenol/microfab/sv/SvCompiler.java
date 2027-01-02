@@ -2,6 +2,7 @@ package io.github.tenol.microfab.sv;
 
 import io.github.tenol.microfab.MicroFab;
 import io.github.tenol.microfab.logic.*;
+import io.github.tenol.microfab.chip.*;
 import io.github.tenol.microfab.port.IoBlock;
 import io.github.tenol.microfab.wiring.*;
 import net.minecraft.core.BlockPos;
@@ -38,6 +39,8 @@ public final class SvCompiler {
     private int baseY;
     private record Node(BlockPos pos,int slot,int channel){}
     private record Face(BlockPos pos,Direction direction){}
+    private record BusFace(BlockPos pos,Direction direction,int channel){}
+    private record Chip(BlockPos pos,ChipEntity entity,String name,String module){}
     private record Port(BlockPos pos,String name,Direction side,int channel,boolean out){}
     private static final class Net {
         final String name;final BlockPos pos;final Set<String> drivers=new LinkedHashSet<>();
@@ -49,6 +52,11 @@ public final class SvCompiler {
     private final Map<Node,Net> nets=new HashMap<>();
     private final List<Net> allNets=new ArrayList<>();
     private final Map<Face,String> outputs=new HashMap<>();
+    private final Map<BusFace,String> busOutputs=new HashMap<>();
+    private final List<Chip> chips=new ArrayList<>();
+    private final Set<String> chipOutputs=new LinkedHashSet<>();
+    private final Map<String,String> modules=new TreeMap<>();
+    private final List<String> instances=new ArrayList<>();
     private final Map<String,Assignment> assignments=new LinkedHashMap<>();
     private final Map<BlockPos,String> gateNames=new HashMap<>();
     private final List<Port> ports=new ArrayList<>();
@@ -73,12 +81,16 @@ public final class SvCompiler {
         if(!errors.isEmpty())return failed();
         String source=emit();
         if(source.length()>MAX_SOURCE){error("size",generator,Integer.toString(MAX_SOURCE));return failed();}
+        if(!chips.isEmpty()){
+            List<Component> validation=SvImportValidator.validate(source);
+            if(!validation.isEmpty()){error("chip",generator,validation.getFirst().getString());return failed();}
+        }
         return new Result(source,List.of());
     }
     private Result failed(){return new Result("",List.copyOf(errors));}
     private boolean inside(BlockPos p){return p.getY()>baseY&&footprint.contains(ChunkPos.asLong(p.getX(),p.getZ()));}
     private static boolean relevant(BlockState s){
-        return s.getBlock() instanceof GateBlock||s.getBlock() instanceof DffBlock||s.getBlock() instanceof IoBlock
+        return s.getBlock() instanceof GateBlock||s.getBlock() instanceof DffBlock||s.getBlock() instanceof IoBlock||s.getBlock() instanceof ChipBlock
                 ||s.is(WireRegistry.BLOCK.get())||s.isSignalSource();
     }
     private void scan(BlockPos base){
@@ -104,7 +116,7 @@ public final class SvCompiler {
                             WirePart[] parts=new WirePart[6];for(int j=0;j<6;j++)parts[j]=e.part(j);
                             wires.put(at,parts);
                         }else error("wire",at,"");
-                    }else if(s.getBlock() instanceof GateBlock||s.getBlock() instanceof DffBlock||s.getBlock() instanceof IoBlock)
+                    }else if(s.getBlock() instanceof GateBlock||s.getBlock() instanceof DffBlock||s.getBlock() instanceof IoBlock||s.getBlock() instanceof ChipBlock)
                         devices.put(at,s);
                     else error("unsupported",at,s.getBlock().getDescriptionId());
                 }
@@ -165,6 +177,24 @@ public final class SvCompiler {
         int index=0;
         for(var e:devices.entrySet()){
             BlockPos p=e.getKey();BlockState s=e.getValue();Direction front=s.getValue(GateBlock.FACING);
+            if(s.getBlock() instanceof ChipBlock){
+                if(!(level.getBlockEntity(p) instanceof ChipEntity chip)||chip.program()==null){error("chip",p,"");continue;}
+                try{
+                    SvHierarchy.Library library=SvHierarchy.library(chip.source());
+                    for(var entry:library.modules().entrySet()){
+                        String existing=modules.putIfAbsent(entry.getKey(),entry.getValue());
+                        if(existing!=null&&!existing.equals(entry.getValue()))throw new IllegalArgumentException("Module collision");
+                    }
+                    String name="c"+index++;chips.add(new Chip(p,chip,name,library.root()));
+                    for(var pin:chip.program().pins())if(pin.output()){
+                        String signal=name+"_"+pin.name();chipOutputs.add(signal);
+                        Direction face=chip.worldSide(pin.side());
+                        if(pin.channel()==0)outputs.put(new Face(p,face),signal);
+                        else busOutputs.put(new BusFace(p,face,pin.channel()-1),signal);
+                    }
+                }catch(RuntimeException invalid){error("chip",p,"Invalid module");}
+                continue;
+            }
             if(s.getBlock() instanceof IoBlock){
                 int channel=s.getValue(IoBlock.CHANNEL);boolean out=s.getValue(IoBlock.OUTPUT);
                 String name=front.getName()+(channel==0?"":"_"+DyeColor.byId(channel-1).getName());
@@ -205,6 +235,13 @@ public final class SvCompiler {
             Face f=e.getKey();BlockPos next=f.pos.relative(f.direction);
             Net net=scalarWire(next,FLOOR);if(net!=null)net.drivers.add(e.getValue());
         }
+        for(var e:busOutputs.entrySet()){
+            BusFace f=e.getKey();BlockPos next=f.pos.relative(f.direction);
+            WirePart part=part(next,FLOOR);
+            if(part!=null&&part.bus()){
+                Net net=nets.get(new Node(next,FLOOR,f.channel));if(net!=null)net.drivers.add(e.getValue());
+            }
+        }
     }
     /** Gates can still strongly drive ordinary adjacent blocks; wires never do. */
     private Set<String> strongSources(BlockPos p){
@@ -229,6 +266,24 @@ public final class SvCompiler {
     }
     private void assign(String name,BlockPos pos,Expr expr){assignments.put(name,new Assignment(pos,expr));}
     private void buildLogic(){
+        for(Chip chip:chips){
+            List<String> connections=new ArrayList<>();
+            for(var pin:chip.entity.program().pins()){
+                String signal=chip.name+"_"+pin.name();Direction side=chip.entity.worldSide(pin.side());
+                if(!pin.output()){
+                    Expr value;
+                    if(pin.channel()==0)value=input(chip.pos,side);
+                    else{
+                        BlockPos next=chip.pos.relative(side);WirePart part=part(next,FLOOR);
+                        Net net=part!=null&&part.bus()?nets.get(new Node(next,FLOOR,pin.channel()-1)):null;
+                        value=or(net==null?Set.of():Set.of(net.name));
+                    }
+                    assign(signal,chip.pos,value);
+                }
+                connections.add("."+pin.name()+"("+signal+")");
+            }
+            instances.add("    "+chip.module+" "+chip.name+" ("+String.join(", ",connections)+");");
+        }
         for(Port p:ports)if(p.out)assign(p.name,p.pos,input(p.pos,p.side.getOpposite()));
         for(var e:devices.entrySet()){
             BlockPos p=e.getKey();BlockState s=e.getValue();String name=gateNames.get(p);
@@ -306,11 +361,15 @@ public final class SvCompiler {
             b.append(");\n");
         }
         Set<String> names=new HashSet<>();for(Port p:ports)names.add(p.name);
+        for(String n:chipOutputs)b.append("    wire ").append(n).append(";\n");
         for(String n:registers)b.append("    logic ").append(n).append(";\n");
         for(String n:assignments.keySet())if(!names.contains(n))b.append("    wire ").append(n).append(";\n");
         b.append('\n');
         for(var e:assignments.entrySet())b.append("    assign ").append(e.getKey()).append(" = ").append(e.getValue().expr.text).append(";\n");
         for(String ff:sequential)b.append('\n').append(ff);
-        return b.append("endmodule\n").toString();
+        for(String instance:instances)b.append(instance).append('\n');
+        b.append("endmodule\n");
+        for(String module:modules.values())b.append('\n').append(module);
+        return b.toString();
     }
 }
