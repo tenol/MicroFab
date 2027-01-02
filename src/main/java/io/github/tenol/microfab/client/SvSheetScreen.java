@@ -5,7 +5,6 @@ import io.github.tenol.microfab.sv.SvSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -24,6 +23,7 @@ public final class SvSheetScreen extends Screen {
     private int x,y,w,h,top,bottom,offset;
     private Component status=Component.empty();
     private boolean error;
+    private Button exportButton;
     private SvSheetScreen(ItemStack stack){
         super(stack.getHoverName().copy());
         project=stack.getHoverName().getString();
@@ -35,12 +35,10 @@ public final class SvSheetScreen extends Screen {
     @Override protected void init(){
         w=Math.min(680,width-20);h=Math.min(420,height-20);x=(width-w)/2;y=(height-h)/2;
         top=y+49;bottom=y+h-37;
-        int buttonWidth=Math.min(120,(w-32)/2);
-        addRenderableWidget(Button.builder(Component.translatable("gui.microfab.sv.export"),b->export())
-                .bounds(x+8,y+22,buttonWidth,20).build()).active=source!=null;
-        Button copy=addRenderableWidget(Button.builder(Component.translatable("gui.microfab.sv.copy"),b->{})
-                .bounds(x+12+buttonWidth,y+22,buttonWidth,20).build());
-        copy.active=false;copy.setTooltip(Tooltip.create(Component.translatable("gui.microfab.sv.copy_later")));
+        int buttonWidth=Math.min(120,w-16);
+        exportButton=addRenderableWidget(Button.builder(Component.translatable("gui.microfab.sv.export"),b->export())
+                .bounds(x+8,y+22,buttonWidth,20).build());
+        exportButton.active=source!=null;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),b->onClose())
                 .bounds(x+w-80,y+h-25,72,20).build());
         rebuildRows();
@@ -104,7 +102,11 @@ public final class SvSheetScreen extends Screen {
         if(button==0&&mx>=x+w-16&&mx<x+w-7&&my>=top&&my<bottom&&rows.size()>visible()){
             offset=(int)((my-top)/(bottom-top)*(rows.size()-visible()));scroll(0);return true;
         }
-        return super.mouseClicked(mx,my,button);
+        boolean handled=super.mouseClicked(mx,my,button);
+        // Mouse clicks should not leave the export button in a focused visual state.
+        // Keyboard navigation still uses normal button focus.
+        if(handled&&getFocused()==exportButton)setFocused(null);
+        return handled;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
         switch(key){

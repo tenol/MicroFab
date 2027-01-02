@@ -215,3 +215,7 @@ Right-click a SystemVerilog sheet to read its source and export UTF-8 HDL to the
 ## 0.10.3 — SystemVerilog import
 
 In the generator, enter a UTF-8 filename (with or without .sv) from the client's microfab/imports folder and select Import. The server verifies the source before issuing a sheet. The supported subset is one ANSI module main with scalar side/channel ports, declarations, continuous assignments, complete always_comb and positive-edge always_ff with optional priority asynchronous controls, bounded fixed vectors and expressions. Other constructs, multiple drivers, undriven signals, latches and combinational feedback are rejected. This is intentionally not a general SystemVerilog compiler.
+
+## 0.10.4 — Source viewer polish
+
+Removed the Copy Code placeholder. Export no longer retains mouse focus after activation.

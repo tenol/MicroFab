@@ -123,8 +123,6 @@
   "gui.microfab.sv.error.size": "[%s] Source exceeds %s character limit.",
   "item.microfab.bare_wire": "Bare Wire",
   "gui.microfab.sv.export": "Export .sv",
-  "gui.microfab.sv.copy": "Copy code",
-  "gui.microfab.sv.copy_later": "Coming later",
   "gui.microfab.sv.saved": "Saved: %s",
   "gui.microfab.sv.export_failed": "Could not save file.",
   "gui.microfab.sv.no_source": "This sheet contains no source.",
